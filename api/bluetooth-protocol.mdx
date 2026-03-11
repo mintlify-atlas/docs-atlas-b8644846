@@ -85,7 +85,7 @@ The device advertises as **"WeighMyBru"** and can be discovered via standard BLE
 
 The WeighMyBru protocol uses a **20-byte message format** with the following structure:
 
-```
+```text
 [Product] [MsgType] [Rsvd] [Rsvd] [Rsvd] [Rsvd] [Sign] [W2] [W1] [W0] [Rsvd...] [Checksum]
    0         1        2      3      4      5      6      7    8    9     10-18      19
 ```
@@ -154,7 +154,7 @@ uint8_t calculateChecksum(const uint8_t* data, size_t length) {
 
 **Weight**: 45.23g
 
-```
+```text
 Hex: 03 0B 00 00 00 00 2B 00 11 AB 00 00 00 00 00 00 00 00 00 8D
 ```
 
