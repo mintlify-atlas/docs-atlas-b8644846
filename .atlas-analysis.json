@@ -1,0 +1,86 @@
+{
+  "projectType": "general",
+  "projectName": "WeighMyBru²",
+  "projectDescription": "The smart espresso scale that doesn't break the bank - an open-source DIY coffee scale with WiFi, Bluetooth, and real-time flow rate monitoring.",
+  "theme": "almond",
+  "primaryColor": "#a09e94",
+  "lightColor": "#3c3a34",
+  "darkColor": "#d1bca0",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Build Guide",
+            "pages": [
+              "build/bill-of-materials",
+              "build/3d-printing",
+              "build/assembly",
+              "build/flashing-firmware"
+            ]
+          },
+          {
+            "group": "User Guide",
+            "pages": [
+              "guide/web-interface",
+              "guide/calibration",
+              "guide/display-controls",
+              "guide/bluetooth-integration"
+            ]
+          },
+          {
+            "group": "Support",
+            "pages": [
+              "support/troubleshooting",
+              "support/faq",
+              "support/community"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Developer Documentation",
+            "pages": [
+              "api/overview",
+              "api/web-server",
+              "api/bluetooth-protocol",
+              "api/configuration"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Web server via WiFi for calibration and monitoring",
+    "Bluetooth connectivity for GaggiMate integration",
+    "Real-time flow rate display during espresso extraction",
+    "OLED display with touch controls",
+    "Battery-powered with power management",
+    "Web-based firmware flashing (no software installation required)",
+    "Adjustable filtering and precision settings",
+    "Low-cost design with easily sourceable components"
+  ],
+  "publicApiSurface": [
+    "Scale class - Weight measurement and calibration",
+    "FlowRate class - Real-time flow rate calculation",
+    "BluetoothScale class - BLE communication (WeighMyBru & Bean Conqueror protocols)",
+    "Display class - OLED screen management",
+    "WebServer endpoints - /api/weight, /api/calibrate, /api/tare, /api/settings",
+    "WiFiManager class - Network configuration",
+    "PowerManager class - Sleep and wake functionality",
+    "BatteryMonitor class - Battery voltage monitoring",
+    "TouchSensor class - Capacitive touch input handling"
+  ]
+}
