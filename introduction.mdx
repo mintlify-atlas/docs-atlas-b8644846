@@ -1,0 +1,155 @@
+---
+title: Introduction
+description: Build your own smart espresso scale with WiFi, Bluetooth, and real-time flow rate monitoring
+---
+
+<img
+  className="block rounded-lg"
+  src="https://raw.githubusercontent.com/031devstudios/weighmybru2/main/docs/assets/weighmybru.jpg"
+  alt="WeighMyBru² Smart Coffee Scale"
+/>
+
+## Welcome to WeighMyBru²
+
+**The smart espresso scale that doesn't break the bank.** WeighMyBru² is an open-source DIY coffee scale powered by ESP32-S3, designed for espresso enthusiasts who want professional-grade features without the premium price tag.
+
+<CardGroup cols={2}>
+  <Card
+    title="Quick Start"
+    icon="rocket"
+    href="/quickstart"
+  >
+    Get up and running with web-based firmware flashing
+  </Card>
+  <Card
+    title="Build Your Own"
+    icon="screwdriver-wrench"
+    href="/build/bill-of-materials"
+  >
+    Complete guide from parts to assembly
+  </Card>
+  <Card
+    title="User Guide"
+    icon="book-open"
+    href="/guide/web-interface"
+  >
+    Learn how to use your WeighMyBru²
+  </Card>
+  <Card
+    title="API Reference"
+    icon="code"
+    href="/api/overview"
+  >
+    Extend and customize your scale
+  </Card>
+</CardGroup>
+
+## Key Features
+
+<CardGroup cols={3}>
+  <Card title="WiFi Web Interface" icon="wifi">
+    Configure, calibrate, and monitor your scale through a built-in web server
+  </Card>
+  <Card title="Bluetooth Connectivity" icon="bluetooth">
+    Full GaggiMate and Bean Conqueror integration for smart espresso workflows
+  </Card>
+  <Card title="Real-Time Flow Rate" icon="gauge-high">
+    Live flow rate display during espresso extraction for perfect shots
+  </Card>
+  <Card title="OLED Display" icon="display">
+    0.91" SSD1306 display with touch controls for standalone operation
+  </Card>
+  <Card title="Battery Powered" icon="battery-three-quarters">
+    800mAh Li-ion battery with intelligent power management
+  </Card>
+  <Card title="Low Cost" icon="dollar-sign">
+    Easily sourceable components and 3D-printable enclosure
+  </Card>
+</CardGroup>
+
+## Why WeighMyBru²?
+
+<Note>
+  **Inspired by EspressiScale** — WeighMyBru² takes the concept of a smart coffee scale and makes it accessible with a non-custom PCB approach. Everything you need is available on Amazon or AliExpress.
+</Note>
+
+### Designed for DIY Builders
+
+- **No custom PCB required** — Uses off-the-shelf ESP32-S3 development boards
+- **3D-printable enclosure** — STL and STEP files included in the CAD folder
+- **Web-based flashing** — Install firmware directly from your browser, no software installation needed
+- **Comprehensive documentation** — Step-by-step guides for building, flashing, and using your scale
+
+### Professional Features
+
+- Precision weight measurement with HX711 load cell amplifier
+- Adjustable filtering algorithms for stable readings during brewing
+- Multiple operating modes for espresso and pour-over coffee
+- Calibration via web interface with persistent storage
+- Touch-sensitive tare and sleep controls
+- Battery voltage monitoring with low-power sleep mode
+
+## Community & Support
+
+WeighMyBru² is an active open-source project with a growing community of coffee enthusiasts and makers.
+
+<CardGroup cols={2}>
+  <Card
+    title="Join Discord"
+    icon="discord"
+    href="https://discord.gg/HYp4TSEjSf"
+  >
+    Get help, share your build, and connect with the community
+  </Card>
+  <Card
+    title="GitHub Repository"
+    icon="github"
+    href="https://github.com/031devstudios/weighmybru2"
+  >
+    View source code, report issues, and contribute
+  </Card>
+</CardGroup>
+
+## What's Next?
+
+<Steps>
+  <Step title="Quick Start">
+    Flash firmware to your ESP32 board in minutes using our [web-based installer](/quickstart)
+  </Step>
+  <Step title="Build Your Scale">
+    Follow our complete [build guide](/build/bill-of-materials) with bill of materials, 3D printing, and assembly instructions
+  </Step>
+  <Step title="Calibrate & Use">
+    Learn how to [calibrate](/guide/calibration) your scale and explore the [web interface](/guide/web-interface)
+  </Step>
+</Steps>
+
+<Warning>
+  **Beta Phase** — This project is actively being developed. Features and documentation are continuously improving. Join the [Discord community](https://discord.gg/HYp4TSEjSf) for the latest updates and support.
+</Warning>
+
+## Technical Specifications
+
+| Specification | Details |
+|--------------|---------|
+| **Microcontroller** | ESP32-S3 (Supermini or XIAO variant) |
+| **Weight Sensor** | 500g I-shaped load cell with HX711 amplifier |
+| **Display** | 0.91" SSD1306 OLED (128x32 pixels) |
+| **Connectivity** | WiFi (802.11 b/g/n) + Bluetooth Low Energy 5.0 |
+| **Power** | 800mAh Li-ion battery with JST-PH 2.0 connector |
+| **Touch Controls** | 2x capacitive touch pads (tare and sleep) |
+| **Precision** | Configurable decimal point (0.1g or 0.01g) |
+| **Flash Storage** | LittleFS filesystem for web interface and settings |
+
+## License
+
+WeighMyBru² is released under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)**.
+
+This means you can:
+- **Share** — Copy and redistribute the material
+- **Adapt** — Remix, transform, and build upon the material
+
+Under the following terms:
+- **Attribution** — Give appropriate credit to the original project
+- **NonCommercial** — Not for commercial use
+- **ShareAlike** — Distribute derivatives under the same license

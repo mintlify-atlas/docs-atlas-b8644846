@@ -1,0 +1,859 @@
+---
+title: 'Frequently Asked Questions'
+description: 'Common questions about WeighMyBru²'
+icon: 'circle-question'
+---
+
+Find answers to the most common questions about WeighMyBru², the DIY smart coffee scale.
+
+## Hardware & Compatibility
+
+<Accordion title="What boards are supported?">
+  WeighMyBru² officially supports two ESP32-S3 boards:
+
+  **ESP32-S3 SuperMini:**
+  - 4MB Flash memory
+  - Compact form factor
+  - Lower cost (~$3-4)
+  - Known WiFi antenna issues on some units (software fix included)
+  - PlatformIO environment: `esp32s3-supermini`
+
+  **Seeed XIAO ESP32S3:**
+  - 8MB Flash memory
+  - High-quality antenna design (no WiFi issues)
+  - Slightly more expensive (~$5-7)
+  - Smaller footprint
+  - PlatformIO environment: `esp32s3-xiao`
+
+  Both boards share the same pin configuration and firmware features. The choice depends on your budget and preference.
+</Accordion>
+
+<Accordion title="Can I use a different load cell?">
+  Yes! WeighMyBru² works with standard HX711-compatible load cells.
+
+  **Recommended Specifications:**
+  - Capacity: 500g (ideal for coffee scales)
+  - Type: I-shaped or bar-type load cell
+  - Connection: 4-wire (Red/Black/White/Green)
+  - Compatibility: Any load cell that works with HX711
+
+  **Other Capacities:**
+  - 1kg, 2kg, 5kg load cells will work but are overkill for coffee
+  - Lower capacity (100g-200g) may not accommodate larger cups/containers
+  - Higher capacity load cells may have reduced precision at low weights
+
+  **Calibration:**
+  Each load cell requires individual calibration through the web interface. The default calibration factor (4195.712891) is just a starting point.
+
+  **Mounting:**
+  Ensure your load cell can be properly mounted in the case. The provided CAD files are designed for standard I-shaped 500g load cells.
+</Accordion>
+
+<Accordion title="How accurate is the scale?">
+  **Typical Accuracy:**
+  - Resolution: 0.1g (one decimal place)
+  - Accuracy: +/-0.2g after proper calibration
+  - Repeatability: +/-0.1g under stable conditions
+
+  **Factors Affecting Accuracy:**
+
+  1. **Load Cell Quality**: Higher-quality load cells provide better precision
+  2. **Calibration**: Proper calibration with accurate reference weights is essential
+  3. **Environmental Factors**: 
+     - Vibrations
+     - Temperature changes
+     - Air currents
+     - Uneven surfaces
+  4. **Filtering Settings**: The adaptive filtering system balances speed and stability
+
+  **Smart Filtering:**
+  WeighMyBru² uses adaptive filtering with two modes:
+  - **Stable mode**: Average filter for consistent readings when weight is stable
+  - **Brewing mode**: Median filter for noise rejection during active pouring
+  - Automatically switches based on weight change detection (0.15g threshold)
+
+  **Comparison:**
+  - Suitable for espresso (requires 0.5g accuracy)
+  - Suitable for pour-over coffee (typically 1g is acceptable)
+  - Not suitable for precision lab work (requires better than 0.1g)
+</Accordion>
+
+<Accordion title="What's the difference between ESP32-S3 Supermini and XIAO?">
+  **ESP32-S3 SuperMini:**
+  - ✅ Lower cost (~$3-4)
+  - ✅ Readily available from multiple vendors
+  - ✅ 4MB flash (sufficient for WeighMyBru²)
+  - ❌ Some units have WiFi antenna issues (software fix available)
+  - ❌ Slightly larger PCB footprint
+  - ❌ Quality varies between manufacturers
+
+  **Seeed XIAO ESP32S3:**
+  - ✅ Superior WiFi antenna design (no issues)
+  - ✅ 8MB flash (more headroom for future features)
+  - ✅ Consistent quality from Seeed
+  - ✅ Smaller PCB footprint
+  - ✅ Better documentation
+  - ❌ Higher cost (~$5-7)
+  - ❌ Less widely available
+
+  **Our Recommendation:**
+  - **Budget builds**: SuperMini (ensure antenna fix is enabled)
+  - **Premium builds**: XIAO ESP32S3
+  - **WiFi-critical use**: XIAO ESP32S3 (if you need reliable remote access)
+  - **Bluetooth-only use**: Either board works great
+
+  **Technical Specs (Both Boards):**
+  - ESP32-S3 dual-core processor
+  - 2.4GHz WiFi (802.11 b/g/n)
+  - Bluetooth 5.0 (BLE)
+  - PSRAM support
+  - 12-bit ADC
+  - All required GPIO pins available
+</Accordion>
+
+---
+
+## Connectivity & Usage
+
+<Accordion title="Can I use this without WiFi?">
+  **Yes, absolutely!** WeighMyBru² can operate in three modes:
+
+  **1. WiFi-Only Mode:**
+  - Web interface for full control
+  - Calibration, settings, real-time monitoring
+  - Requires WiFi enabled (battery drains faster)
+
+  **2. Bluetooth-Only Mode:**
+  - Works with GaggiMate app
+  - Disable WiFi to maximize battery life
+  - BLE provides weight data and timer control
+  - Can toggle WiFi off via touch sensor or web interface
+
+  **3. Standalone Mode:**
+  - OLED display shows weight, flow rate, timer
+  - Touch sensor for tare function
+  - No connectivity needed
+  - Best battery life (12-24 hours active use)
+
+  **Power Optimization:**
+  When WiFi is disabled:
+  - CPU runs at 80MHz (vs 240MHz)
+  - WiFi radio completely powered down
+  - Battery life increases by 2-3x
+  - BLE remains fully functional
+
+  **Toggling WiFi:**
+  - Via web interface (if already connected)
+  - Via touch sensor combination (implementation varies)
+  - State persists across reboots
+</Accordion>
+
+<Accordion title="Does it work with other coffee apps?">
+  **Officially Supported:**
+
+  **GaggiMate** (Primary Integration)
+  - Full integration with GaggiMate app
+  - Weight data via BLE
+  - Timer control (start/stop/reset)
+  - Tare command support
+  - Uses WeighMyBru protocol
+  - [GaggiMate GitHub](https://github.com/jniebuhr/gaggimate)
+
+  **Bean Conqueror** (Partial Support)
+  - Simple float format for weight data
+  - Basic scale functionality
+  - Uses standard BLE scale characteristic
+
+  **Custom Integrations:**
+  WeighMyBru² provides multiple interfaces:
+
+  1. **BLE Protocol**:
+     - Custom WeighMyBru UUIDs (different from Bookoo scales)
+     - Two characteristics: Simple float + protocol format
+     - Command characteristic for tare/timer control
+
+  2. **HTTP REST API**:
+     - `/api/weight` - Current weight
+     - `/api/tare` - Tare command
+     - `/api/status` - Device status
+     - `/api/calibration` - Calibration settings
+     - Full API documentation available
+
+  3. **WebSocket** (if needed for future development)
+     - Real-time weight streaming
+     - Low latency updates
+
+  **Compatibility Notes:**
+  - Not compatible with Acaia apps (proprietary protocol)
+  - Not compatible with Felicita apps (different BLE implementation)
+  - Open source protocol allows community integrations
+</Accordion>
+
+<Accordion title="How long does the battery last?">
+  **Battery Life Estimates:**
+
+  **With WiFi Enabled (Active Use):**
+  - 4-6 hours continuous operation
+  - Varies based on WiFi activity and signal strength
+  - Web server and mDNS consume power
+
+  **With WiFi Disabled (Bluetooth/Standalone):**
+  - 12-24 hours continuous operation
+  - BLE is very power-efficient
+  - Display and scale consume most power
+
+  **Deep Sleep Mode:**
+  - Months of standby time
+  - Touch sensor can wake device
+  - Ideal for storage between uses
+
+  **Power Optimizations:**
+  - CPU frequency: 80MHz (reduced from 240MHz)
+  - Display brightness: 50% (128/255)
+  - Weight polling: 20Hz (reduced from 50Hz)
+  - BLE updates: 10Hz (reduced from 20Hz)
+  - Display refresh: 10Hz
+  - WiFi sleep mode: Always enabled
+
+  **Battery Specifications:**
+  - Standard: 800mAh Li-ion
+  - Voltage: 3.7V nominal (3.0V-4.2V range)
+  - JST-PH 2.0 connector
+  - Can use higher capacity (e.g., 1200mAh) for longer runtime
+
+  **Improving Battery Life:**
+  1. Disable WiFi when not needed (biggest impact)
+  2. Enable auto-sleep timeout
+  3. Reduce display brightness further if needed
+  4. Use larger capacity battery
+  5. Avoid extreme temperatures
+
+  **Charging:**
+  - Charge via USB-C port on ESP32 board
+  - Charging while operating is supported
+  - Typical charge time: 1-2 hours for 800mAh battery
+</Accordion>
+
+---
+
+## Customization & Development
+
+<Accordion title="Can I modify the firmware?">
+  **Yes!** WeighMyBru² is open source and encourages customization.
+
+  **License:**
+  - Creative Commons BY-NC-SA 4.0
+  - Free for personal use and modification
+  - Commercial use requires permission
+  - Share-alike: Modifications must use same license
+
+  **Development Setup:**
+  ```bash
+  # Required: VS Code + PlatformIO
+  git clone https://github.com/031devstudios/WeighMyBru.git
+  cd WeighMyBru
+  
+  # Select environment in platformio.ini:
+  # - esp32s3-supermini
+  # - esp32s3-xiao
+  
+  # Build and upload
+  pio run -t upload
+  pio run -t uploadfs
+  ```
+
+  **Common Modifications:**
+
+  1. **Display Customization**:
+     - Modify `Display.h` and `Display.cpp`
+     - Change fonts, layouts, information displayed
+     - Add custom screens or animations
+
+  2. **Filter Tuning**:
+     - Adjust `Scale.h` parameters
+     - Brewing threshold, stability timeout
+     - Median/average sample counts
+
+  3. **Power Management**:
+     - Modify CPU frequency
+     - Adjust polling rates
+     - Customize sleep behavior
+
+  4. **Web Interface**:
+     - HTML/CSS/JS files in `data/` folder
+     - Modify UI appearance and functionality
+     - Add custom API endpoints
+
+  5. **BLE Protocol**:
+     - Modify `BluetoothScale.h`
+     - Add support for other apps
+     - Custom characteristic implementations
+
+  **Code Structure:**
+  - `src/main.cpp` - Main program loop
+  - `include/*.h` - Header files for all modules
+  - `src/*.cpp` - Implementation files
+  - `data/` - Web interface files (LittleFS)
+  - `platformio.ini` - Build configuration
+
+  **Contributing:**
+  - Fork the repository
+  - Create feature branch
+  - Submit pull request
+  - Join Discord for development discussions
+
+  **Important Notes:**
+  - Calibration and WiFi credentials stored in NVS persist across firmware updates
+  - Always test changes thoroughly
+  - Keep backups of working configurations
+  - Share useful modifications with the community!
+</Accordion>
+
+<Accordion title="What's the difference from EspressiScale?">
+  **EspressiScale** is a premium commercial product that inspired WeighMyBru².
+
+  **WeighMyBru² Approach:**
+  - ✅ **Open source**: Full firmware and hardware designs available
+  - ✅ **DIY-friendly**: Uses off-the-shelf components
+  - ✅ **Low cost**: ~$20-30 total build cost
+  - ✅ **No custom PCB**: Standard dev boards and modules
+  - ✅ **Hackable**: Easy to modify and customize
+  - ✅ **Community-driven**: Active Discord and GitHub
+  - ❌ No commercial support
+  - ❌ Requires assembly and soldering
+  - ❌ Case requires 3D printing
+
+  **EspressiScale Approach:**
+  - ✅ Professional custom PCB design
+  - ✅ Polished commercial product
+  - ✅ Pre-assembled and tested
+  - ✅ Professional enclosure
+  - ✅ Commercial support
+  - ❌ Higher cost (~$100+)
+  - ❌ Closed source (proprietary)
+  - ❌ Limited customization options
+  - ❌ Requires purchase, not DIY
+
+  **Technical Comparison:**
+
+  | Feature | WeighMyBru² | EspressiScale |
+  |---------|-------------|---------------|
+  | Cost | $20-30 | $100+ |
+  | Accuracy | +/-0.2g | +/-0.1g |
+  | Battery Life | 12-24hrs* | Similar |
+  | WiFi | Yes (AP/STA) | Yes |
+  | Bluetooth | Yes (GaggiMate) | Yes |
+  | Open Source | Yes | No |
+  | Custom PCB | No | Yes |
+  | Assembly Required | Yes | No |
+  | Customizable | Fully | Limited |
+
+  *With WiFi disabled
+
+  **Which Should You Choose?**
+
+  **Choose WeighMyBru² if:**
+  - You enjoy DIY projects
+  - You want to learn about ESP32 development
+  - Budget is a primary concern
+  - You want full control and customization
+  - You have access to 3D printing
+  - You're comfortable with basic soldering
+
+  **Choose EspressiScale if:**
+  - You want a ready-to-use product
+  - You prefer commercial support
+  - You need the absolute best accuracy
+  - You don't want to assemble anything
+  - You value polished industrial design
+
+  **Philosophy:**
+  WeighMyBru² aims to be the "Voron of coffee scales" - open, community-driven, and accessible to anyone with basic maker skills.
+</Accordion>
+
+<Accordion title="Is it suitable for pour-over coffee?">
+  **Yes!** WeighMyBru² works great for pour-over brewing.
+
+  **Pour-Over Features:**
+
+  1. **Real-Time Flow Rate Display**:
+     - Shows grams per second (g/s)
+     - Helps maintain consistent pour rate
+     - Displays on OLED and web interface
+     - Updates at 20Hz for smooth response
+
+  2. **Integrated Timer**:
+     - Auto-start on weight change (optional)
+     - Manual start/stop via BLE commands
+     - Display shows elapsed time
+     - Synchronized with flow rate
+
+  3. **Suitable Weight Capacity**:
+     - 500g load cell handles most pour-over setups
+     - Adequate for Chemex, V60, Kalita, etc.
+     - Accounts for carafe/brewer weight + water
+
+  4. **Responsive Filtering**:
+     - Adaptive filtering detects active pouring
+     - Switches to median filter for stability during pour
+     - Fast response time (50ms weight updates)
+     - Minimal lag when starting/stopping pour
+
+  **Pour-Over Workflow:**
+
+  <Steps>
+    <Step title="Place brewer on scale">
+      Position your V60, Chemex, or other brewer
+    </Step>
+    <Step title="Tare with grounds">
+      Add filter and coffee grounds, then tare
+    </Step>
+    <Step title="Monitor flow rate">
+      Watch flow rate display to maintain 2-3 g/s pour rate
+    </Step>
+    <Step title="Track total weight">
+      Ensure correct water amount (e.g., 300g for 20g coffee)
+    </Step>
+    <Step title="Use timer">
+      Track total brew time (typically 3-4 minutes)
+    </Step>
+  </Steps>
+
+  **Accuracy Requirements:**
+  - Pour-over: +/-1g is acceptable (WeighMyBru²: +/-0.2g ✅)
+  - Espresso: +/-0.5g required (WeighMyBru²: +/-0.2g ✅)
+  - Both applications well within capabilities
+
+  **Comparison to Espresso Use:**
+
+  | Aspect | Pour-Over | Espresso |
+  |--------|-----------|----------|
+  | Accuracy needed | +/-1g | +/-0.5g |
+  | Speed needed | Moderate | High |
+  | Weight range | 200-500g | 20-50g |
+  | Flow rate | 2-3 g/s | 1-2 g/s |
+  | Duration | 3-4 min | 25-30 sec |
+
+  WeighMyBru² excels at both applications!
+
+  **Pro Tips for Pour-Over:**
+  - Use the web interface for larger flow rate display
+  - Enable WiFi for laptop/tablet monitoring
+  - Or use GaggiMate app for mobile monitoring
+  - Calibrate with weight similar to your typical brew (e.g., 300g)
+</Accordion>
+
+---
+
+## Community & Support
+
+<Accordion title="How do I contribute to the project?">
+  WeighMyBru² is open source and welcomes contributions!
+
+  **Ways to Contribute:**
+
+  **1. Code Contributions:**
+  - Fork the [GitHub repository](https://github.com/031devstudios/WeighMyBru)
+  - Create a feature branch for your changes
+  - Submit pull request with clear description
+  - Discuss major changes in Discord first
+
+  **2. Documentation:**
+  - Improve existing documentation
+  - Add tutorials or guides
+  - Translate to other languages
+  - Fix typos and clarify confusing sections
+
+  **3. Hardware Modifications:**
+  - Design alternative cases or mounting solutions
+  - Test with different load cells or displays
+  - Create PCB designs for cleaner builds
+  - Share CAD files and build guides
+
+  **4. Testing & Bug Reports:**
+  - Test new features and report issues
+  - Provide detailed reproduction steps
+  - Include serial monitor logs
+  - Verify fixes work as intended
+
+  **5. Community Support:**
+  - Help others in Discord
+  - Answer questions on GitHub Issues
+  - Share your build photos and experiences
+  - Write blog posts or make videos
+
+  **Contribution Guidelines:**
+
+  <Steps>
+    <Step title="Join Discord">
+      Discuss your ideas with the community first: https://discord.gg/HYp4TSEjSf
+    </Step>
+    <Step title="Check Existing Issues">
+      See if your idea/bug is already being tracked
+    </Step>
+    <Step title="Follow Code Style">
+      Match existing code formatting and conventions
+    </Step>
+    <Step title="Test Thoroughly">
+      Verify your changes work on both SuperMini and XIAO boards
+    </Step>
+    <Step title="Document Changes">
+      Update README and code comments as needed
+    </Step>
+    <Step title="Submit PR">
+      Provide clear description of changes and motivation
+    </Step>
+  </Steps>
+
+  **What We're Looking For:**
+  - Bug fixes and stability improvements
+  - Power optimization enhancements
+  - New filter algorithms or calibration methods
+  - Additional app integrations (Beanconqueror, Brewfather, etc.)
+  - Web interface improvements
+  - Better documentation and tutorials
+  - Case design variations
+
+  **License Reminder:**
+  - Contributions must be compatible with CC BY-NC-SA 4.0
+  - You retain copyright but grant license to the project
+  - Commercial use still requires permission from original author
+</Accordion>
+
+<Accordion title="Where can I get help if I'm stuck?">
+  **Primary Support Channels:**
+
+  **Discord (Recommended for Real-Time Help):**
+  - https://discord.gg/HYp4TSEjSf
+  - Active community of builders and developers
+  - Quick responses to questions
+  - Troubleshooting assistance
+  - Share photos and logs
+  - Voice channels for detailed help
+
+  **GitHub Issues (For Bugs and Features):**
+  - https://github.com/031devstudios/WeighMyBru
+  - Report bugs with reproduction steps
+  - Request new features
+  - Track development progress
+  - Search existing issues first
+
+  **Documentation:**
+  - https://weighmybru.com
+  - Complete guides and tutorials
+  - Troubleshooting section
+  - API reference
+  - Build instructions
+
+  **Before Asking for Help:**
+
+  <Steps>
+    <Step title="Check Documentation">
+      Review troubleshooting guide and FAQ (you're here!)
+    </Step>
+    <Step title="Search Discord/GitHub">
+      Your issue may have been answered already
+    </Step>
+    <Step title="Gather Information">
+      - Firmware version
+      - Board type (SuperMini or XIAO)
+      - Serial monitor output
+      - Photos of hardware (if relevant)
+    </Step>
+    <Step title="Try Basic Troubleshooting">
+      - Power cycle device
+      - Check wiring connections
+      - Verify filesystem was uploaded
+      - Test with known-good components
+    </Step>
+  </Steps>
+
+  **What to Include When Asking:**
+  1. **Clear description** of the problem
+  2. **Steps to reproduce** the issue
+  3. **Expected behavior** vs actual behavior
+  4. **Serial monitor logs** showing the error
+  5. **Photos of hardware** (if hardware-related)
+  6. **Firmware version** and board type
+  7. **What you've tried** so far
+
+  **Response Times:**
+  - Discord: Usually within hours (depends on timezone)
+  - GitHub Issues: 1-3 days typically
+  - Documentation: Self-service, instant
+
+  **Community Etiquette:**
+  - Be patient and respectful
+  - Provide requested information promptly
+  - Update with solutions you found
+  - Help others once you're experienced
+  - Share your successful builds!
+</Accordion>
+
+<Accordion title="Can I sell scales built with WeighMyBru²?">
+  **License: Creative Commons BY-NC-SA 4.0**
+
+  **What This Means:**
+
+  **✅ You CAN:**
+  - Build for personal use
+  - Modify and customize
+  - Share your designs (with same license)
+  - Help friends build their own
+  - Charge for your time helping others build
+  - Write tutorials and guides
+  - Make videos about the project
+
+  **❌ You CANNOT (without permission):**
+  - Sell completed scales commercially
+  - Sell kits with all components
+  - Start a business selling WeighMyBru² scales
+  - Use in commercial products without attribution
+  - Remove or hide attribution
+
+  **NC = Non-Commercial:**
+  The "NC" restriction means you cannot use this project for commercial gain without explicit permission from the original creator.
+
+  **Gray Areas:**
+
+  **Selling at cost to cover materials:**
+  - Generally acceptable for group buys within maker communities
+  - Must not include profit margin
+  - Must provide full attribution and source code
+
+  **Offering build services:**
+  - Charging for your labor/time to help someone build
+  - Different from selling a product
+  - Discuss with community for guidance
+
+  **Commercial Licensing:**
+  If you're interested in commercial use:
+  1. Contact the original creator
+  2. Explain your intended use case
+  3. Negotiate appropriate licensing terms
+  4. Get written permission
+
+  **Attribution Requirements:**
+  Any public sharing must include:
+  - Credit to WeighMyBru² project
+  - Link to original repository
+  - Note any modifications made
+  - Same CC BY-NC-SA 4.0 license
+
+  **Philosophy:**
+  The non-commercial license ensures the project stays open and accessible to DIY enthusiasts while preventing commercial exploitation of community-contributed work.
+
+  **Supporting the Project:**
+  - Contribute code or documentation
+  - Help others in Discord
+  - Share your builds and improvements
+  - Provide feedback and testing
+  - Donate to the creator (if option available)
+</Accordion>
+
+---
+
+## Technical Questions
+
+<Accordion title="What programming language is it written in?">
+  **Primary Languages:**
+
+  **C/C++ (Firmware):**
+  - Arduino framework for ESP32
+  - ESP-IDF components where needed
+  - Standard library usage
+  - Object-oriented architecture
+
+  **HTML/CSS/JavaScript (Web Interface):**
+  - Static files served from LittleFS
+  - Vanilla JavaScript (no frameworks)
+  - Responsive design for mobile/desktop
+  - AJAX for API communication
+
+  **Development Environment:**
+  - **PlatformIO**: Project management and building
+  - **VS Code**: Recommended IDE
+  - **Arduino Framework**: Simplifies ESP32 development
+  - **ESP32 Platform**: espressif32@6.12.0
+
+  **Key Libraries:**
+  - `HX711` (robtillaart/HX711): Load cell reading
+  - `ESPAsyncWebServer`: Web server
+  - `NimBLE-Arduino`: Bluetooth Low Energy
+  - `Adafruit SSD1306`: OLED display
+  - `Adafruit GFX`: Graphics library
+  - `LittleFS`: Filesystem
+  - `WiFi`: ESP32 WiFi
+  - `Preferences`: Non-volatile storage
+
+  **Project Structure:**
+  ```
+  WeighMyBru/
+  ├── src/
+  │   ├── main.cpp              # Main program
+  │   └── *.cpp                 # Module implementations
+  ├── include/
+  │   ├── Scale.h               # Scale handling
+  │   ├── Display.h             # OLED display
+  │   ├── BluetoothScale.h      # BLE implementation
+  │   ├── WiFiManager.h         # WiFi management
+  │   ├── WebServer.h           # HTTP server
+  │   ├── PowerManager.h        # Power/sleep
+  │   ├── BatteryMonitor.h      # Battery monitoring
+  │   └── *.h                   # Other headers
+  ├── data/                     # Web interface files
+  │   ├── index.html
+  │   ├── style.css
+  │   └── script.js
+  ├── platformio.ini            # Build configuration
+  └── README.md
+  ```
+
+  **Skill Level Required:**
+  - **Basic modifications**: Beginner C++ (change constants, simple logic)
+  - **Moderate changes**: Intermediate C++ (new features, refactoring)
+  - **Major features**: Advanced C++ and ESP32 knowledge
+  - **Web interface**: HTML/CSS/JavaScript basics
+
+  **Learning Resources:**
+  - Arduino ESP32 documentation
+  - PlatformIO documentation  
+  - ESP32 technical reference
+  - Project source code (well-commented)
+</Accordion>
+
+<Accordion title="How do I update the firmware?">
+  **Update Methods:**
+
+  **Method 1: Web Installer (Easiest)**
+  <Steps>
+    <Step title="Visit weighmybru.com">
+      Navigate to the firmware installation page
+    </Step>
+    <Step title="Connect via USB">
+      Plug in your scale to your computer
+    </Step>
+    <Step title="Click Install">
+      Select your board type and click "Install Firmware"
+    </Step>
+    <Step title="Wait for completion">
+      Both firmware and filesystem will be updated automatically
+    </Step>
+  </Steps>
+
+  **Method 2: PlatformIO (For Developers)**
+  ```bash
+  # Update repository
+  git pull origin main
+  
+  # Build and upload firmware
+  pio run -e esp32s3-supermini -t upload
+  # Or for XIAO:
+  pio run -e esp32s3-xiao -t upload
+  
+  # Upload filesystem (if web interface changed)
+  pio run -e esp32s3-supermini -t uploadfs
+  ```
+
+  **Method 3: Pre-built Binaries (Advanced)**
+  <Steps>
+    <Step title="Download firmware">
+      Get latest release from GitHub Releases
+    </Step>
+    <Step title="Use esptool">
+      ```bash
+      esptool.py --chip esp32s3 write_flash 0x0 firmware.bin
+      ```
+    </Step>
+  </Steps>
+
+  **What Persists Across Updates:**
+  - ✅ Calibration data (stored in NVS)
+  - ✅ WiFi credentials (stored in NVS)
+  - ✅ WiFi enabled/disabled state
+  - ✅ Filter settings (if saved)
+  - ❌ Web interface files (if filesystem not updated)
+
+  **When to Update:**
+  - New features released
+  - Bug fixes for issues you're experiencing
+  - Security updates
+  - Before reporting bugs (verify on latest version)
+
+  **Checking Current Version:**
+  - Serial monitor shows version on boot:
+    ```
+    WeighMyBru² vX.X.X
+    Build: MMM DD YYYY HH:MM:SS
+    ```
+  - Web interface may show version (implementation varies)
+  - Check `/api/status` endpoint for version info
+
+  **Troubleshooting Updates:**
+  - If update fails: Hold BOOT button and retry
+  - If web interface broken: Re-upload filesystem
+  - If calibration lost: Stored separately, shouldn't happen
+  - If WiFi fails: Factory reset and reconfigure
+
+  **Backup Before Updating:**
+  While NVS data persists, it's good practice to note:
+  - Your calibration factor
+  - WiFi credentials
+  - Any custom filter settings
+</Accordion>
+
+<Accordion title="Does it support Over-The-Air (OTA) updates?">
+  **Current Status: Not Implemented**
+
+  OTA (Over-The-Air) updates are not currently supported in WeighMyBru², but it's a frequently requested feature.
+
+  **Why Not Yet?**
+  - Flash space constraints with huge_app partition
+  - Complexity of OTA implementation
+  - Risk of bricking devices if update fails
+  - Need for signed/verified firmware
+  - Focus on core functionality first
+
+  **Workarounds:**
+  1. **Web Installer**: Nearly as convenient as OTA
+  2. **USB Update**: Quick and reliable via PlatformIO
+  3. **Pre-built Binaries**: For advanced users
+
+  **Future Possibility:**
+  The community is exploring OTA options:
+  - Could be added in future firmware versions
+  - Would require partition table changes
+  - Needs secure update mechanism
+  - Would simplify updates for non-technical users
+
+  **If You Want to Implement OTA:**
+  - ESP32 supports OTA natively
+  - Would need to modify partition table
+  - Add update UI to web interface
+  - Implement rollback mechanism
+  - Contributions welcome!
+
+  **Current Update Process:**
+  Since updates require USB connection anyway, the current process is:
+  1. Connect USB cable
+  2. Use web installer (1-2 minutes)
+  3. Done!
+
+  Not as seamless as OTA, but reliable and works for the DIY nature of the project.
+</Accordion>
+
+---
+
+## Troubleshooting Links
+
+<Card title="Troubleshooting Guide" icon="wrench" href="/support/troubleshooting">
+  Detailed solutions for common hardware and software issues
+</Card>
+
+<Card title="Community Support" icon="discord" href="/support/community">
+  Join Discord, report issues, and contribute to the project
+</Card>
+
+<Card title="Documentation Home" icon="book" href="/introduction">
+  Browse all documentation and guides
+</Card>

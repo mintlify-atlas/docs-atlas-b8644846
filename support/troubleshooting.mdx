@@ -1,0 +1,740 @@
+---
+title: 'Troubleshooting'
+description: 'Common issues and solutions for WeighMyBru²'
+icon: 'wrench'
+---
+
+This guide covers common problems you might encounter with your WeighMyBru² scale and how to resolve them.
+
+## Hardware Issues
+
+### HX711 Not Responding
+
+If the scale fails to initialize and you see "WARNING: Scale (HX711) initialization failed!" in the serial monitor:
+
+**Symptoms:**
+- Weight readings show as 0.00g or don't update
+- Serial monitor shows HX711 connection failure
+- Web interface is accessible but no scale data
+
+**Solutions:**
+
+<Steps>
+  <Step title="Check Wiring Connections">
+    Verify all connections between the HX711 and ESP32:
+    - **Data Pin**: GPIO5 (HX711_DATA_PIN)
+    - **Clock Pin**: GPIO6 (HX711_CLOCK_PIN)
+    - **VCC**: 3.3V or 5V power
+    - **GND**: Ground connection
+  </Step>
+  
+  <Step title="Check Load Cell Wiring">
+    Ensure the load cell is properly connected to the HX711:
+    - Red wire: E+
+    - Black wire: E-
+    - White wire: A-
+    - Green wire: A+
+  </Step>
+  
+  <Step title="Test HX711 Module">
+    The HX711 should power on when the ESP32 is running. Check for any physical damage to the module.
+  </Step>
+  
+  <Step title="Verify Power Supply">
+    Ensure adequate power supply. Low battery voltage (below 3.2V) can cause initialization failures.
+  </Step>
+</Steps>
+
+<Note>
+  The system will continue to run in headless mode even if the HX711 fails, allowing web interface access for troubleshooting.
+</Note>
+
+---
+
+### Display Not Working
+
+**Symptoms:**
+- OLED screen remains blank
+- Serial monitor shows "WARNING: Display initialization failed!"
+- Scale functions but no visual feedback
+
+**Solutions:**
+
+<Accordion title="Check I2C Connections">
+  Verify the SSD1306 OLED display wiring:
+  - **SDA Pin**: GPIO8 (I2C_SDA_PIN)
+  - **SCL Pin**: GPIO9 (I2C_SCL_PIN)  
+  - **VCC**: 3.3V
+  - **GND**: Ground
+  
+  The display uses I2C address `0x3C` by default.
+</Accordion>
+
+<Accordion title="Test Display Module">
+  - Check for physical damage
+  - Try another known-working display
+  - Verify the display is a 128x32 SSD1306 OLED
+</Accordion>
+
+<Accordion title="Check Power">
+  Low voltage can prevent display initialization. Ensure battery voltage is above 3.4V.
+</Accordion>
+
+<Warning>
+  The system will automatically enter "headless mode" if the display fails. All functionality remains available via the web interface at `weighmybru.local` or the device's IP address.
+</Warning>
+
+---
+
+### Touch Sensors Not Responding
+
+**Symptoms:**
+- Tare button doesn't work
+- Sleep function not triggered
+- No response when touching capacitive pads
+
+**Solutions:**
+
+<Accordion title="Verify Touch Pin Connections">
+  - **Tare Touch**: GPIO4 (TOUCH_TARE_PIN)
+  - **Sleep Touch**: GPIO3 (TOUCH_SLEEP_PIN)
+  
+  Ensure touch pads are properly connected and not damaged.
+</Accordion>
+
+<Accordion title="Check Touch Sensitivity">
+  Capacitive touch sensors require direct skin contact or very thin non-conductive material. Thick plastic cases may prevent proper operation.
+</Accordion>
+
+<Accordion title="Factory Reset Function">
+  The tare touch pin also serves as a factory reset trigger. If held during boot, it will clear WiFi credentials. Ensure you're not accidentally triggering this during normal operation.
+</Accordion>
+
+---
+
+## Firmware & Flashing Issues
+
+### Upload Failed / Device Not Detected
+
+**For ESP32-S3 SuperMini:**
+
+<Steps>
+  <Step title="Hold BOOT Button">
+    Press and hold the BOOT button on the board while connecting to USB or before clicking upload.
+  </Step>
+  
+  <Step title="Select Correct Board">
+    In PlatformIO: Use environment `esp32s3-supermini`
+    
+    In Web Flash Tool: Select "ESP32-S3 Supermini"
+  </Step>
+  
+  <Step title="Check USB Cable">
+    Use a data-capable USB cable. Some cables are charge-only and won't work for programming.
+  </Step>
+  
+  <Step title="Install Drivers">
+    Ensure proper USB drivers are installed:
+    - Windows: CP210x or CH340 drivers
+    - Linux: Usually works out of the box
+    - macOS: May require driver installation
+  </Step>
+</Steps>
+
+**For XIAO ESP32S3:**
+
+<Accordion title="XIAO-Specific Flashing">
+  - Press RESET button twice quickly to enter bootloader mode
+  - Use environment `esp32s3-xiao` in PlatformIO
+  - Select "XIAO ESP32S3" in the web flash tool
+</Accordion>
+
+---
+
+### Web Interface Not Loading
+
+**Symptoms:**
+- Can connect to WiFi but web interface shows errors
+- Blank page or "404 Not Found" errors
+- Missing files or resources
+
+**Most Common Cause: Filesystem Not Uploaded**
+
+<Warning>
+  The filesystem **must** be uploaded separately from the firmware. This is the most common cause of web interface issues.
+</Warning>
+
+<Steps>
+  <Step title="Upload Filesystem via PlatformIO">
+    ```bash
+    # For SuperMini
+    pio run -e esp32s3-supermini -t uploadfs
+    
+    # For XIAO
+    pio run -e esp32s3-xiao -t uploadfs
+    ```
+  </Step>
+  
+  <Step title="Or Use Web Flash Tool">
+    The web-based installer at weighmybru.com automatically uploads both firmware and filesystem.
+  </Step>
+  
+  <Step title="Verify LittleFS Initialization">
+    Check serial monitor for "LittleFS initialized successfully" message during boot.
+  </Step>
+</Steps>
+
+---
+
+## WiFi Connection Issues
+
+### WiFi Not Connecting / Weak Signal
+
+**For ESP32-S3 SuperMini boards specifically:**
+
+<Note>
+  Some SuperMini boards have a known antenna design issue that causes poor WiFi performance.
+</Note>
+
+**Symptoms:**
+- WiFi only works when touching the antenna
+- Connection drops frequently  
+- Very weak signal strength
+- Cannot connect beyond a few meters from router
+
+**Solutions:**
+
+<Accordion title="Software Fix: Enable Antenna Fix">
+  The firmware includes a software fix that increases WiFi transmission power:
+  
+  In `WiFiManager.h`, ensure:
+  ```cpp
+  #define ENABLE_SUPERMINI_ANTENNA_FIX true
+  ```
+  
+  This sets WiFi power to maximum (19.5dBm) to compensate for poor antenna design.
+</Accordion>
+
+<Accordion title="Hardware Fix: GPIO21 Interference">
+  Some boards have GPIO21 interfering with the antenna. If present, remove any LED or connections on GPIO21.
+</Accordion>
+
+<Accordion title="External Antenna">
+  For persistent issues, consider adding a u.FL connector and external antenna (requires hardware modification).
+</Accordion>
+
+<Accordion title="Use Better Quality Boards">
+  XIAO ESP32S3 boards typically have better antenna design and don't suffer from this issue.
+</Accordion>
+
+---
+
+### Cannot Find Access Point
+
+**Default WiFi Settings:**
+- **SSID**: `WeighMyBru`
+- **Password**: `weighmybru`
+- **Mode**: Access Point (AP) on first boot
+- **IP Address**: `192.168.4.1`
+- **Hostname**: `weighmybru.local` (via mDNS)
+
+**Troubleshooting Steps:**
+
+<Steps>
+  <Step title="Wait for AP Mode">
+    After boot, the device creates its own WiFi network. Wait 10-15 seconds after power-on.
+  </Step>
+  
+  <Step title="Check Serial Monitor">
+    Look for WiFi initialization messages:
+    ```
+    WiFi power management enabled for battery optimization
+    Access Point started: WeighMyBru
+    IP address: 192.168.4.1
+    ```
+  </Step>
+  
+  <Step title="Factory Reset WiFi">
+    Hold the tare touch pin (GPIO4) during boot to clear stored WiFi credentials and reset to AP mode.
+  </Step>
+  
+  <Step title="Disable WiFi Sleep Mode">
+    If using battery power, WiFi may be in sleep mode. Check the WiFi toggle in the web interface.
+  </Step>
+</Steps>
+
+---
+
+### WiFi Power Management Issues
+
+**Symptoms:**
+- WiFi randomly stops working
+- Cannot reconnect after sleep
+- High battery drain
+
+**Understanding WiFi Modes:**
+
+WeighMyBru² has sophisticated WiFi power management to optimize battery life:
+
+<Accordion title="WiFi Enabled/Disabled States">
+  - WiFi can be toggled on/off via the web interface or touch sensor
+  - State is saved to preferences (NVS) and persists across reboots  
+  - When disabled, WiFi radio is completely off for maximum battery life
+  - CPU frequency is reduced to 80MHz for power optimization
+</Accordion>
+
+<Accordion title="WiFi Sleep Mode">
+  - WiFi sleep mode is always enabled: `WiFi.setSleep(true)`
+  - This allows WiFi to enter low-power states between transmissions
+  - Does not disconnect, but reduces power consumption significantly
+</Accordion>
+
+<Accordion title="Re-enabling WiFi">
+  - Use the web interface WiFi toggle (if accessible)
+  - Use the touch sensor to toggle WiFi
+  - Power cycle the device
+  - Factory reset via touch pin during boot
+</Accordion>
+
+---
+
+## Calibration Problems
+
+### Scale Readings Inaccurate
+
+**Default calibration factor:** `4195.712891`
+
+This is a starting point and will vary for each load cell.
+
+<Steps>
+  <Step title="Access Calibration">
+    Navigate to the web interface → Calibration page
+  </Step>
+  
+  <Step title="Tare the Scale">
+    Remove all weight and click "Tare" or use the touch sensor
+  </Step>
+  
+  <Step title="Place Known Weight">
+    Use a calibrated weight (e.g., 100g, 200g, or 500g)
+  </Step>
+  
+  <Step title="Enter Actual Weight">
+    Input the exact weight of your calibration mass
+  </Step>
+  
+  <Step title="Calculate & Save">
+    Click "Calculate Calibration" then "Save Calibration"
+  </Step>
+</Steps>
+
+<Note>
+  Calibration is saved to NVS (non-volatile storage) and persists across reboots and firmware updates.
+</Note>
+
+---
+
+### Scale Readings Unstable / Fluctuating
+
+WeighMyBru² uses adaptive filtering with two modes:
+
+**Filter States:**
+- **STABLE**: Average filter for stable measurements (default)
+- **BREWING**: Median filter during active pouring/brewing
+- **TRANSITIONING**: Waiting for stability after activity
+
+**Configurable Parameters:**
+
+<Accordion title="Brewing Threshold">
+  Default: `0.15g`
+  
+  Weight change needed to trigger brewing mode. Adjust via web API if needed.
+</Accordion>
+
+<Accordion title="Stability Timeout">
+  Default: `2000ms`
+  
+  Time to wait before returning to stable mode after activity stops.
+</Accordion>
+
+<Accordion title="Sample Counts">
+  - **Median samples**: 3 (for noise rejection during brewing)
+  - **Average samples**: 2 (for stability during non-brewing)
+  
+  Reduced from defaults for faster response time.
+</Accordion>
+
+**Solutions:**
+
+<Accordion title="Environmental Factors">
+  - Place scale on stable, level surface
+  - Avoid vibrations, air currents, or temperature changes
+  - Allow load cell to settle before first use
+</Accordion>
+
+<Accordion title="Load Cell Quality">
+  - Lower-quality load cells may have more noise
+  - Consider upgrading to a higher-quality 500g load cell
+  - Ensure load cell mounting is rigid
+</Accordion>
+
+---
+
+## Bluetooth Connectivity
+
+### GaggiMate Cannot Find Scale
+
+**BLE Service Information:**
+- **Device Name**: Advertised as Bluetooth scale
+- **Service UUID**: Custom WeighMyBru UUIDs (different from Bookoo scales)
+- **Protocol**: Supports both Bean Conqueror and GaggiMate formats
+
+**Troubleshooting:**
+
+<Steps>
+  <Step title="BLE Initialization Order">
+    BLE **must** initialize before WiFi to prevent radio conflicts. This happens automatically on boot:
+    ```
+    Initializing BLE FIRST for GaggiMate compatibility...
+    BLE initialized successfully - GaggiMate should be able to connect
+    ```
+  </Step>
+  
+  <Step title="Check Bluetooth Icon">
+    The OLED display shows a Bluetooth icon when BLE is active. If missing, BLE may have failed to initialize.
+  </Step>
+  
+  <Step title="Memory Issues">
+    BLE requires significant heap and PSRAM. Check serial monitor for:
+    ```
+    Free heap before BLE init: [value] bytes
+    Free PSRAM before BLE init: [value] bytes
+    ```
+    Low memory can cause BLE initialization failures.
+  </Step>
+  
+  <Step title="Restart Both Devices">
+    Power cycle the scale and restart GaggiMate app.
+  </Step>
+</Steps>
+
+<Warning>
+  BLE and WiFi share the same 2.4GHz radio. Aggressive WiFi use can interfere with BLE. The firmware includes timing optimizations (100ms BLE update interval) to minimize interference.
+</Warning>
+
+---
+
+### Bluetooth Disconnects Frequently
+
+**Common Causes:**
+
+<Accordion title="Radio Interference">
+  - WiFi and BLE both use 2.4GHz
+  - Heavy WiFi traffic can interfere with BLE
+  - Reduce WiFi activity or disable WiFi during critical brewing
+</Accordion>
+
+<Accordion title="Power Issues">
+  - Low battery voltage affects radio performance
+  - Ensure battery is charged above 3.4V
+  - Check battery voltage in status page (hold sleep touch sensor)
+</Accordion>
+
+<Accordion title="Distance & Obstacles">
+  - BLE range is limited (typically 10m line-of-sight)
+  - Metal objects and water block signals
+  - Keep phone/tablet close to scale during use
+</Accordion>
+
+<Accordion title="Protocol Issues">
+  - Ensure GaggiMate is updated to latest version
+  - WeighMyBru² supports the WeighMyBru protocol for GaggiMate
+  - Also supports Bean Conqueror simple float format
+</Accordion>
+
+---
+
+## Battery & Power Issues
+
+### Battery Drains Quickly
+
+**Expected Battery Life:**
+- With WiFi enabled: ~4-6 hours active use
+- With WiFi disabled: ~12-24 hours active use
+- Deep sleep mode: Months of standby
+
+**Power Optimization Features:**
+
+<Accordion title="CPU Frequency Reduction">
+  ```cpp
+  setCpuFrequencyMhz(80);  // Reduced from 240MHz
+  ```
+  Running at 80MHz significantly reduces power consumption while maintaining performance.
+</Accordion>
+
+<Accordion title="Display Brightness">
+  ```cpp
+  oledDisplay.setBrightness(128);  // 50% brightness
+  ```
+  Display brightness is reduced to 50% by default for power savings.
+</Accordion>
+
+<Accordion title="Reduced Polling Rates">
+  - Weight updates: 20Hz (50ms intervals) - reduced from 50Hz
+  - BLE updates: 10Hz (100ms intervals) - reduced from 20Hz
+  - Display updates: 10Hz (100ms intervals)
+</Accordion>
+
+<Accordion title="WiFi Sleep Mode">
+  ```cpp
+  WiFi.setSleep(true);
+  ```
+  WiFi automatically enters power-saving mode between transmissions.
+</Accordion>
+
+**Improving Battery Life:**
+
+<Steps>
+  <Step title="Disable WiFi When Not Needed">
+    Toggle WiFi off via web interface or touch sensor. This provides the biggest power savings.
+  </Step>
+  
+  <Step title="Use Auto-Sleep">
+    Configure auto-sleep timeout to put device in deep sleep when idle.
+  </Step>
+  
+  <Step title="Check Battery Health">
+    Monitor battery voltage via status page. Old or damaged batteries drain faster.
+  </Step>
+  
+  <Step title="Upgrade Battery">
+    Consider higher capacity battery (800mAh is standard, can use larger).
+  </Step>
+</Steps>
+
+---
+
+### Device Won't Power On / Low Battery Warning
+
+**Critical Battery Protection:**
+
+The firmware prevents boot if battery voltage is below 3.2V:
+
+```
+CRITICAL: Battery voltage too low (X.XXV) - entering sleep
+```
+
+**Solutions:**
+
+<Steps>
+  <Step title="Charge Battery">
+    Connect to USB power and allow battery to charge above 3.2V.
+  </Step>
+  
+  <Step title="Check Battery Connection">
+    Verify battery is properly connected to JST-PH 2.0 connector.
+  </Step>
+  
+  <Step title="Check Voltage Divider">
+    Battery monitoring uses GPIO7 (BATTERY_PIN) with voltage divider:
+    - 100K ohm resistors create 2:1 divider
+    - Allows measuring up to ~6.6V battery voltage
+  </Step>
+  
+  <Step title="Replace Battery">
+    If battery won't hold charge, replace with new 800mAh (or larger) Li-ion battery.
+  </Step>
+</Steps>
+
+<Warning>
+  Never bypass the low-voltage protection. Operating below 3.0V can permanently damage Li-ion batteries.
+</Warning>
+
+---
+
+### Deep Sleep Issues
+
+**Sleep Functionality:**
+- Touch and hold sleep sensor (GPIO3) to enter deep sleep
+- Display shows countdown: "Going to sleep in X seconds"
+- Touch again during countdown to cancel
+- Wake by touching sleep sensor again
+
+**Troubleshooting:**
+
+<Accordion title="Won't Enter Sleep">
+  - Ensure sleep touch sensor (GPIO3) is properly connected
+  - Hold for full countdown duration (typically 5 seconds)
+  - Check serial monitor for sleep-related messages
+</Accordion>
+
+<Accordion title="Won't Wake from Sleep">
+  - Touch sensor is configured as EXT0 wakeup source
+  - May need to hold touch sensor for 1-2 seconds
+  - If unresponsive, power cycle by toggling power switch
+</Accordion>
+
+<Accordion title="Automatic Sleep Not Working">
+  - Check power manager configuration
+  - Verify auto-sleep timeout is enabled
+  - Ensure battery voltage is sufficient (greater than 3.4V)
+</Accordion>
+
+---
+
+## Web Interface Issues
+
+### Cannot Access weighmybru.local
+
+**mDNS Troubleshooting:**
+
+<Accordion title="Platform-Specific Issues">
+  - **Windows**: Requires iTunes or Bonjour Print Services installed
+  - **macOS**: mDNS works natively
+  - **Linux**: Requires Avahi daemon running
+  - **Android**: mDNS support varies by device
+</Accordion>
+
+<Accordion title="Use IP Address Instead">
+  - Check serial monitor for IP address
+  - In AP mode: Always `192.168.4.1`
+  - In STA mode: Check display or serial monitor
+  - Status page shows current IP address
+</Accordion>
+
+<Accordion title="Verify mDNS Initialization">
+  Serial monitor should show:
+  ```
+  mDNS responder started: weighmybru.local
+  ```
+</Accordion>
+
+---
+
+### API Endpoints Not Responding
+
+**Web Server Information:**
+- Uses ESPAsyncWebServer library
+- Runs on port 80 (HTTP)
+- Serves files from LittleFS filesystem
+
+**Common Issues:**
+
+<Accordion title="CORS Errors">
+  If accessing from external app, ensure CORS headers are properly configured in WebServer.h.
+</Accordion>
+
+<Accordion title="Endpoint Reference">
+  Key endpoints:
+  - `/api/weight` - Current weight reading
+  - `/api/tare` - Tare the scale
+  - `/api/calibration` - Calibration settings
+  - `/api/wifi` - WiFi configuration
+  - `/api/status` - Device status
+</Accordion>
+
+<Accordion title="Check Serial Monitor">
+  Web server logs requests to serial monitor. Check for errors or unexpected behavior.
+</Accordion>
+
+---
+
+## Advanced Diagnostics
+
+### Serial Monitor Debugging
+
+**Important Boot Messages:**
+
+```
+WeighMyBru² vX.X.X
+Board: ESP32-S3-DevKitC-1 (SuperMini)
+Flash Size: 4MB
+CPU Frequency: 80MHz (Power Optimized)
+```
+
+**What to Check:**
+
+<Steps>
+  <Step title="Version Information">
+    Verify you're running the expected firmware version.
+  </Step>
+  
+  <Step title="Heap Memory">
+    ```
+    Free heap before BLE init: XXXXX bytes
+    Free PSRAM before BLE init: XXXXX bytes
+    ```
+    Low memory (heap less than 100KB) can cause instability.
+  </Step>
+  
+  <Step title="Component Initialization">
+    Each component reports initialization status:
+    - BLE initialized successfully
+    - Display initialized
+    - Scale initialized successfully
+    - WiFi connection status
+  </Step>
+  
+  <Step title="Error Messages">
+    Look for WARNING or ERROR messages indicating failed components.
+  </Step>
+</Steps>
+
+---
+
+### Status Page
+
+**Access Status Page:**
+Hold the sleep touch sensor briefly (not long enough to trigger sleep countdown) to toggle the status page.
+
+**Information Displayed:**
+- Battery voltage and charge level (3-segment indicator)
+- Bluetooth connection status
+- WiFi connection status  
+- Scale (HX711) connection status
+- Current IP address
+
+<Note>
+  Status page times out after 10 seconds and returns to normal weight display.
+</Note>
+
+---
+
+## Getting Additional Help
+
+If you're still experiencing issues:
+
+<Card title="Join Discord" icon="discord" href="https://discord.gg/HYp4TSEjSf">
+  Get real-time help from the community and developers
+</Card>
+
+<Card title="Check GitHub Issues" icon="github" href="https://github.com/031devstudios/WeighMyBru">
+  Search existing issues or create a new one
+</Card>
+
+<Card title="Documentation" icon="book" href="https://weighmybru.com">
+  Browse complete documentation and guides
+</Card>
+
+**When Reporting Issues:**
+
+<Steps>
+  <Step title="Gather Information">
+    - Firmware version
+    - Board type (SuperMini or XIAO)
+    - Serial monitor output
+    - Steps to reproduce
+  </Step>
+  
+  <Step title="Check Serial Output">
+    Copy relevant serial monitor logs showing the issue.
+  </Step>
+  
+  <Step title="Include Photos">
+    If hardware-related, include photos of wiring and connections.
+  </Step>
+  
+  <Step title="Describe Expected vs Actual">
+    Clearly explain what should happen vs what actually happens.
+  </Step>
+</Steps>

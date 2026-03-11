@@ -1,0 +1,343 @@
+---
+title: Scale Calibration
+description: How to accurately calibrate your WeighMyBru coffee scale
+---
+
+Proper calibration ensures accurate weight measurements for consistent brewing. The WeighMyBru scale supports both web-based and manual calibration methods.
+
+## Why Calibration is Needed
+
+Load cells require calibration because:
+
+- **Manufacturing variance**: Each HX711 amplifier and load cell has unique characteristics
+- **Temperature effects**: Environmental conditions affect sensor readings
+- **Load cell type**: Different load cells (3kg vs 500g, 1mV/V vs 2mV/V) have different sensitivities
+- **Initial setup**: New builds require establishing the weight-to-voltage conversion factor
+
+<Note>
+The calibration factor is a ratio between the raw sensor reading and the actual weight. It's typically between 400-5000 depending on your load cell type.
+</Note>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Known Weight">
+    You need a reference weight with a known mass. Options:
+    - **Calibration weight**: Professional weights (100g, 200g, 500g)
+    - **Coins**: Use multiple coins of known weight
+    - **Pre-packaged items**: Bags of sugar, coffee, etc. (check label)
+    - **Another scale**: Weigh an object on a calibrated scale first
+    
+    Recommended: 100-500g range for best accuracy.
+  </Step>
+  
+  <Step title="Stable Surface">
+    Place the scale on a flat, stable, non-vibrating surface. Avoid:
+    - Soft surfaces (tablecloths, mouse pads)
+    - Vibrating appliances (near espresso machines)
+    - Uneven surfaces
+  </Step>
+  
+  <Step title="Clean Platform">
+    Remove any items from the scale platform. Clean and dry the weighing surface.
+  </Step>
+</Steps>
+
+## Calibration Process
+
+### Method 1: Web Interface (Recommended)
+
+<Steps>
+  <Step title="Access Calibration Page">
+    Navigate to `http://weighmybru.local/calibration.html` in your browser.
+    
+    You'll see the current calibration factor displayed at the top.
+  </Step>
+  
+  <Step title="Tare the Scale">
+    **Important:** Start with an empty, clean scale platform.
+    
+    Click the **Tare** button to zero the scale. This removes any offset from the load cell's natural reading.
+    
+    Wait for the confirmation message.
+  </Step>
+  
+  <Step title="Place Known Weight">
+    After taring completes, Step 2 becomes visible.
+    
+    Carefully place your known weight on the center of the platform.
+    
+    **Example:** If using a 200g calibration weight, place it gently without bumping.
+  </Step>
+  
+  <Step title="Enter Weight and Calibrate">
+    In the "Enter known weight" field, type the exact weight in grams.
+    
+    **Examples:**
+    - Calibration weight: `200.00`
+    - Coffee bag: `250`
+    - Multiple coins: `35.5`
+    
+    Click **Calibrate**.
+  </Step>
+  
+  <Step title="Verify Calibration">
+    The scale calculates the new calibration factor:
+    
+    ```
+    Calibration Factor = Raw Reading / Known Weight
+    ```
+    
+    The new factor is saved to EEPROM and displayed.
+    
+    Remove the weight and verify the scale returns to ~0g.
+  </Step>
+</Steps>
+
+### Method 2: API Endpoint
+
+For automated calibration or integration:
+
+```bash
+# Step 1: Tare the scale
+curl -X POST http://weighmybru.local/api/tare
+
+# Step 2: Place known weight and calibrate
+curl -X POST http://weighmybru.local/api/calibrate \
+  -d "knownWeight=200.00"
+
+# Verify calibration factor
+curl http://weighmybru.local/api/calibrationfactor
+```
+
+### Method 3: Manual Calibration Factor
+
+If you already know your calibration factor:
+
+```bash
+curl -X POST http://weighmybru.local/api/set-calibrationfactor \
+  -d "calibrationfactor=2100.50"
+```
+
+<Accordion title="How to determine calibration factor manually">
+If you have a working scale and want to transfer the calibration:
+
+1. Note the calibration factor from your working scale
+2. Use the same load cell type and wiring
+3. Set the factor using the API or web interface
+4. Verify accuracy with a known weight
+5. Fine-tune if needed
+
+This method works well when building multiple identical scales.
+</Accordion>
+
+## Verification and Testing
+
+After calibration, verify accuracy:
+
+<Steps>
+  <Step title="Test with Multiple Weights">
+    Test across your typical usage range:
+    - Light: 10-30g (single shot espresso)
+    - Medium: 100-200g (pour-over)
+    - Heavy: 300-500g (batch brew)
+  </Step>
+  
+  <Step title="Check Repeatability">
+    Place and remove the same weight 5 times. Readings should be within +/-0.1g.
+  </Step>
+  
+  <Step title="Test Zero Stability">
+    With an empty platform, observe the reading for 30 seconds. It should stay at 0.0g +/-0.1g.
+  </Step>
+  
+  <Step title="Compare with Reference">
+    If possible, compare against a known-accurate scale. Difference should be less than 0.5%.
+  </Step>
+</Steps>
+
+## When to Recalibrate
+
+Recalibration may be needed when:
+
+- **Initial setup**: Always calibrate new builds
+- **Load cell replacement**: Requires new calibration
+- **Accuracy drift**: Readings consistently off by greater than 1g
+- **Environmental change**: Significant temperature/altitude changes
+- **After firmware update**: Usually not needed, but verify accuracy
+- **Physical damage**: If scale was dropped or impacted
+
+<Note>
+Calibration factors are stored in EEPROM and persist through power cycles and firmware updates.
+</Note>
+
+## Load Cell-Specific Notes
+
+### 500g Load Cell (2mV/V sensitivity)
+
+- **Typical calibration factor**: 2000-5000
+- **Best accuracy range**: 10-450g
+- **Precision**: +/-0.1g
+- **Auto-detected threshold**: 0.1g brewing detection
+
+Ideal for espresso and single-cup brewing.
+
+### 3kg Load Cell (1mV/V sensitivity)
+
+- **Typical calibration factor**: 400-800
+- **Best accuracy range**: 50-2500g
+- **Precision**: +/-0.5g  
+- **Auto-detected threshold**: 0.25g brewing detection
+
+Better for batch brewing and larger volumes.
+
+<Accordion title="Why different thresholds for different load cells?">
+The WeighMyBru firmware automatically detects load cell type based on calibration factor:
+
+```cpp
+// From Scale.cpp - Auto-detection logic
+if (calibrationFactor < 1000) {
+    brewingThreshold = 0.25f;  // 3kg load cell
+} else if (calibrationFactor < 2500) {
+    brewingThreshold = 0.15f;  // Medium sensitivity
+} else {
+    brewingThreshold = 0.1f;   // 500g load cell
+}
+```
+
+This ensures optimal filtering for each sensor type.
+</Accordion>
+
+## Troubleshooting Calibration Issues
+
+### Calibration Factor Too High/Low
+
+**Symptoms:** Factor greater than 10000 or less than 100
+
+**Causes:**
+- Incorrect wiring (check E+/E-/A+/A- connections)
+- Wrong load cell type for your application
+- Faulty HX711 amplifier
+- Damaged load cell
+
+**Solution:** Verify wiring against schematic, test with multimeter
+
+### Readings Unstable After Calibration
+
+**Symptoms:** Weight fluctuates +/-2g or more
+
+**Causes:**
+- Loose wiring connections
+- Electromagnetic interference (near motors/WiFi)
+- Vibration from environment
+- Load cell mounting issues
+
+**Solution:**
+- Check all solder joints and connectors
+- Move away from interference sources
+- Ensure rigid mounting of load cell
+- Adjust filtering parameters in Settings
+
+### Scale Won't Tare
+
+**Symptoms:** Tare button does nothing or shows error
+
+**Causes:**
+- HX711 not connected (check `scale.isHX711Connected()`)
+- Power supply issues
+- Communication failure with load cell
+
+**Solution:**
+- Check HX711 status on Dashboard
+- Verify 3.3V or 5V power to HX711
+- Check serial console for error messages
+
+### Negative Weights After Taring
+
+**Symptoms:** Scale shows -0.5g to -5g when empty
+
+**Causes:**
+- Platform was not empty during tare
+- Temperature change after tare
+- Load cell drift
+
+**Solution:**
+- Ensure completely empty platform before taring
+- Wait for temperature stabilization
+- Re-tare as needed
+
+### Calibration Not Persisting
+
+**Symptoms:** Calibration resets after power cycle
+
+**Causes:**
+- EEPROM write failure (low battery)
+- NVS storage corruption
+- Filesystem issues
+
+**Solution:**
+```bash
+# Check battery voltage (needs greater than 3.3V)
+curl http://weighmybru.local/api/battery
+
+# Reset NVS storage (clears all settings)
+curl -X POST http://weighmybru.local/api/reset-nvs?confirm=yes
+```
+
+Then recalibrate with adequate power.
+
+## Battery Calibration
+
+The calibration page also includes battery voltage calibration:
+
+<Steps>
+  <Step title="Measure Actual Voltage">
+    Use a multimeter to measure battery voltage at the BAT+ and BAT- terminals.
+    
+    Example reading: `4.15V`
+  </Step>
+  
+  <Step title="Enter Measured Voltage">
+    In the Battery Calibration section, enter the measured voltage (e.g., `4.15`).
+  </Step>
+  
+  <Step title="Apply Calibration">
+    Click **Calibrate Battery**. The firmware calculates a voltage offset:
+    
+    ```
+    offset = measured - current_reading
+    ```
+    
+    This corrects for ADC variance and voltage divider tolerances.
+  </Step>
+</Steps>
+
+<Note>
+Battery calibration is optional but improves battery percentage accuracy and low-battery warnings.
+</Note>
+
+## Advanced: Understanding the Calibration Process
+
+The calibration process uses the HX711's raw ADC reading:
+
+```cpp
+// From WebServer.cpp - Calibration endpoint
+float knownWeight = request->getParam("knownWeight")->value().toFloat();
+long raw = scale.getRawValue();  // e.g., 420000
+
+if (knownWeight > 0 && raw != 0) {
+    float newCalibrationFactor = (float)raw / knownWeight;
+    scale.set_scale(newCalibrationFactor);
+    // Saved to EEPROM automatically
+}
+```
+
+**Example calculation:**
+- Raw reading: 420,000
+- Known weight: 200g
+- Calibration factor: 420,000 / 200 = **2,100**
+
+Future weight readings:
+```
+Weight (g) = Raw Reading / Calibration Factor
+```

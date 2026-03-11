@@ -1,0 +1,347 @@
+---
+title: Flashing Firmware
+description: Complete guide to installing WeighMyBru² firmware on your ESP32-S3
+---
+
+## Overview
+
+WeighMyBru² firmware can be installed using two methods: a beginner-friendly web-based installer, or the PlatformIO development environment for advanced users.
+
+<Note>
+  **Recommended**: Use the web-based method unless you plan to modify the source code.
+</Note>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Assemble Your Scale">
+    Complete the [hardware assembly](/build/assembly) before flashing firmware.
+  </Step>
+  
+  <Step title="Choose Your Board">
+    Know which ESP32-S3 board you're using:
+    - **ESP32-S3 Supermini** (most common)
+    - **XIAO ESP32S3**
+  </Step>
+  
+  <Step title="Prepare USB Connection">
+    - Connect ESP32 board to your computer via USB cable
+    - Use a data-capable cable (not charge-only)
+    - Install drivers if needed (usually automatic on modern OS)
+  </Step>
+</Steps>
+
+## Method 1: Web-Based Installation (Recommended)
+
+<Warning>
+  **Browser compatibility**: Requires Chrome, Edge, or Opera. Does not work with Firefox or Safari.
+</Warning>
+
+### Installation Steps
+
+<Steps>
+  <Step title="Visit WeighMyBru Website">
+    Navigate to [weighmybru.com](https://weighmybru.com) in a supported browser.
+  </Step>
+  
+  <Step title="Connect ESP32 Board">
+    - Plug your ESP32-S3 board into your computer via USB
+    - If prompted, select the correct serial port
+    - Device should appear as "USB JTAG/serial debug unit" or similar
+  </Step>
+  
+  <Step title="Click Install Firmware">
+    - Click the **"Install Firmware"** button on the website
+    - Select your board type:
+      - ESP32-S3 Supermini
+      - XIAO ESP32S3
+  </Step>
+  
+  <Step title="Follow the Prompts">
+    The web installer will:
+    - Download the latest firmware automatically
+    - Flash both firmware and filesystem
+    - Show progress and status messages
+    - Verify installation success
+  </Step>
+  
+  <Step title="Wait for Completion">
+    Installation typically takes **2-3 minutes**. Do not disconnect the board during this process.
+  </Step>
+</Steps>
+
+### Benefits of Web Installation
+
+<CardGroup cols={2}>
+  <Card title="No Software Required" icon="browser">
+    Works directly in your browser - no IDE or tools to install
+  </Card>
+  <Card title="Always Latest" icon="download">
+    Automatically installs the newest stable firmware version
+  </Card>
+  <Card title="Complete Setup" icon="check">
+    Installs both firmware AND filesystem in one step
+  </Card>
+  <Card title="Version Info" icon="info">
+    Shows installed version and device information
+  </Card>
+</CardGroup>
+
+## Method 2: PlatformIO Installation (Advanced)
+
+<Warning>
+  **For developers**: This method is recommended only if you need to modify the source code or debug issues.
+</Warning>
+
+### Setup Requirements
+
+<Steps>
+  <Step title="Install VS Code">
+    Download and install [Visual Studio Code](https://code.visualstudio.com/)
+  </Step>
+  
+  <Step title="Install PlatformIO Extension">
+    - Open VS Code
+    - Go to Extensions (Ctrl+Shift+X)
+    - Search for "PlatformIO IDE"
+    - Click Install and wait for setup to complete
+  </Step>
+  
+  <Step title="Clone Repository">
+    ```bash
+    git clone https://github.com/031DevStudios/weighmybru.git
+    cd weighmybru
+    ```
+  </Step>
+  
+  <Step title="Open Project">
+    - Open the project folder in VS Code
+    - PlatformIO will automatically detect the configuration
+    - Wait for dependencies to install (first time only)
+  </Step>
+</Steps>
+
+### Board Configuration
+
+WeighMyBru² supports two ESP32-S3 boards, configured in `platformio.ini`:
+
+```ini
+; ESP32-S3-DevKitC-1 (SuperMini) Environment
+[env:esp32s3-supermini]
+board = esp32-s3-devkitc-1
+board_upload.flash_size = 4MB
+build_flags = 
+  -DBOARD_HAS_PSRAM
+  -DBOARD_SUPERMINI
+
+; XIAO ESP32S3 Environment  
+[env:esp32s3-xiao]
+board = seeed_xiao_esp32s3
+board_upload.flash_size = 8MB
+build_flags = 
+  -DBOARD_HAS_PSRAM
+  -DBOARD_XIAO
+```
+
+### Flashing with PlatformIO
+
+<Steps>
+  <Step title="Select Your Environment">
+    Click the environment selector in the PlatformIO toolbar:
+    - `esp32s3-supermini` for ESP32-S3 Supermini
+    - `esp32s3-xiao` for XIAO ESP32S3
+  </Step>
+  
+  <Step title="Build the Firmware">
+    Click the **Build** button (checkmark icon) or run:
+    ```bash
+    pio run -e esp32s3-supermini
+    ```
+  </Step>
+  
+  <Step title="Upload Firmware">
+    Click the **Upload** button (arrow icon) or run:
+    ```bash
+    pio run -e esp32s3-supermini -t upload
+    ```
+  </Step>
+  
+  <Step title="Upload Filesystem (CRITICAL)">
+    **This step is mandatory** for the web interface to work:
+    ```bash
+    pio run -e esp32s3-supermini -t uploadfs
+    ```
+    
+    Or for XIAO board:
+    ```bash
+    pio run -e esp32s3-xiao -t uploadfs
+    ```
+  </Step>
+</Steps>
+
+### Why Filesystem Upload is Required
+
+<Warning>
+  **Critical**: Without filesystem upload, the web interface will not work!
+</Warning>
+
+The filesystem contains:
+- Web interface HTML/CSS/JavaScript files
+- Configuration files
+- Calibration data storage
+- Static assets
+
+**What happens if you skip it:**
+- Scale hardware functions normally
+- Bluetooth works
+- **Web interface is unavailable**
+- Error message displayed on device
+
+**Always run both commands:**
+```bash
+# 1. Flash firmware
+pio run -e esp32s3-supermini -t upload
+
+# 2. Upload filesystem (required!)
+pio run -e esp32s3-supermini -t uploadfs
+```
+
+## Verification
+
+### Check Installation Success
+
+<Steps>
+  <Step title="Power On">
+    Turn on your scale using the slide switch.
+  </Step>
+  
+  <Step title="Observe OLED Display">
+    - WeighMyBru² logo should appear
+    - After a few seconds, WiFi connection screen shows
+    - Scale readings should display (uncalibrated)
+  </Step>
+  
+  <Step title="Check Serial Output (Optional)">
+    If using PlatformIO, monitor serial output:
+    ```bash
+    pio device monitor -e esp32s3-supermini
+    ```
+    
+    You should see:
+    - Boot messages
+    - WiFi status
+    - HX711 initialization
+    - Web server starting
+  </Step>
+  
+  <Step title="Connect to WiFi">
+    - Scale creates a WiFi access point: **"WeighMyBru-XXXX"**
+    - Connect to this network from your phone/computer
+    - Follow captive portal to configure your WiFi credentials
+  </Step>
+  
+  <Step title="Access Web Interface">
+    - After WiFi is configured, note the IP address on the display
+    - Open browser and navigate to that IP
+    - You should see the WeighMyBru² dashboard
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+### Common Issues
+
+<Accordion title="Board Not Detected">
+  **Symptoms**: Computer doesn't recognize ESP32 board
+  
+  **Solutions**:
+  - Try a different USB cable (must support data, not just power)
+  - Install CH340/CP2102 drivers (depends on your board)
+  - On Windows, check Device Manager for unrecognized devices
+  - On Linux, add user to dialout group: `sudo usermod -a -G dialout $USER`
+  - Try pressing and holding BOOT button while connecting USB
+</Accordion>
+
+<Accordion title="Upload Failed or Timeout">
+  **Symptoms**: Flash process starts but fails partway through
+  
+  **Solutions**:
+  - Hold BOOT button, click RESET, release BOOT (puts board in flash mode)
+  - Lower upload speed in `platformio.ini`: `upload_speed = 115200`
+  - Try a different USB port (USB 2.0 often more stable)
+  - Check USB cable quality
+  - Disable antivirus temporarily
+</Accordion>
+
+<Accordion title="Web Interface Not Working">
+  **Symptoms**: Scale works but web dashboard shows errors
+  
+  **Solutions**:
+  - **Did you upload the filesystem?** This is the most common issue!
+    ```bash
+    pio run -e esp32s3-supermini -t uploadfs
+    ```
+  - Verify filesystem upload completed successfully
+  - Check serial monitor for error messages
+  - Re-flash both firmware and filesystem
+</Accordion>
+
+<Accordion title="Wrong Board Selected">
+  **Symptoms**: Flash succeeds but device doesn't boot properly
+  
+  **Solutions**:
+  - Verify you selected the correct environment:
+    - `esp32s3-supermini` for ESP32-S3 Supermini
+    - `esp32s3-xiao` for XIAO ESP32S3
+  - Re-flash with correct environment
+  - Check `BoardConfig.h` defines match your board
+</Accordion>
+
+<Accordion title="PlatformIO Build Errors">
+  **Symptoms**: Compilation fails with errors
+  
+  **Solutions**:
+  - Update PlatformIO: `pio upgrade`
+  - Clean build files: `pio run -t clean`
+  - Delete `.pio` folder and rebuild
+  - Check that all library dependencies installed correctly
+  - Ensure you're using the latest source code from GitHub
+</Accordion>
+
+### Getting Help
+
+If you're still having issues:
+
+<CardGroup cols={2}>
+  <Card title="Discord Community" icon="discord" href="https://discord.gg/HYp4TSEjSf">
+    Ask questions and get help from other builders
+  </Card>
+  <Card title="GitHub Issues" icon="github" href="https://github.com/031DevStudios/weighmybru">
+    Report bugs or technical problems
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+With firmware successfully installed:
+
+<Steps>
+  <Step title="Configure WiFi">
+    Connect your scale to your home network using the captive portal.
+  </Step>
+  
+  <Step title="Calibrate Scale">
+    Use the web interface to calibrate with a known weight. See [Calibration Guide](/guide/calibration).
+  </Step>
+  
+  <Step title="Explore Features">
+    - Test tare and sleep touch sensors
+    - Configure display settings
+    - Set up Bluetooth pairing with GaggiMate
+    - Adjust flow rate display
+  </Step>
+</Steps>
+
+<Card title="Calibration Guide" icon="gear" href="/guide/calibration">
+  Learn how to calibrate and configure your scale
+</Card>

@@ -1,0 +1,353 @@
+---
+title: 'API Overview'
+description: 'Developer guide to extending WeighMyBru² with REST APIs and Bluetooth protocols'
+icon: 'code'
+---
+
+## Architecture
+
+WeighMyBru² is built on the **ESP32-S3** microcontroller platform, providing a powerful foundation for coffee scale applications with both WiFi and Bluetooth connectivity.
+
+### Core Components
+
+<CardGroup cols={2}>
+  <Card title="ESP32-S3" icon="microchip">
+    Dual-core processor running at 80MHz for power optimization with 4MB/8MB flash
+  </Card>
+  <Card title="AsyncWebServer" icon="server">
+    Non-blocking web server for REST API endpoints
+  </Card>
+  <Card title="NimBLE Stack" icon="bluetooth">
+    Lightweight Bluetooth Low Energy for scale communication
+  </Card>
+  <Card title="HX711" icon="weight-scale">
+    24-bit ADC for precise load cell measurements
+  </Card>
+</CardGroup>
+
+## Available APIs
+
+WeighMyBru² exposes two primary communication interfaces:
+
+### 1. Web Server REST API
+
+HTTP-based API accessible over WiFi for:
+- Real-time weight readings
+- Scale calibration and tare operations
+- Timer control (start/stop/reset)
+- Battery monitoring
+- WiFi and system configuration
+- Filter parameter tuning
+
+**Base URL**: `http://weighmybru.local` (via mDNS) or `http://<device-ip>`
+
+[View Web Server API Reference →](/api/web-server)
+
+### 2. Bluetooth Low Energy Protocol
+
+BLE-based protocol for mobile apps and external brewing systems:
+- **WeighMyBru Protocol**: 20-byte format with checksums (GaggiMate compatible)
+- **Bean Conqueror Protocol**: Simple 4-byte float format
+- Timer synchronization
+- Tare commands
+
+**Service UUID**: `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`
+
+[View Bluetooth Protocol Reference →](/api/bluetooth-protocol)
+
+## Use Cases
+
+### External Brewing Systems
+
+Integrate WeighMyBru² with espresso machines or brewing controllers:
+
+```cpp
+// GaggiMate-style integration
+GET http://weighmybru.local/api/brew/weight
+// Returns: "45.2" (ultra-fast, 1 decimal)
+
+GET http://weighmybru.local/api/brew/status  
+// Returns: {"w":45.2,"f":2.1}
+```
+
+### Mobile Apps
+
+Build custom brewing apps using BLE:
+
+```javascript
+// Connect via Web Bluetooth API
+const device = await navigator.bluetooth.requestDevice({
+  filters: [{name: 'WeighMyBru'}],
+  optionalServices: ['6E400001-B5A3-F393-E0A9-E50E24DCCA9E']
+});
+
+// Subscribe to weight notifications
+const service = await device.gatt.getPrimaryService(
+  '6E400001-B5A3-F393-E0A9-E50E24DCCA9E'
+);
+const weightChar = await service.getCharacteristic(
+  '6E400004-B5A3-F393-E0A9-E50E24DCCA9E'
+);
+await weightChar.startNotifications();
+weightChar.addEventListener('characteristicvaluechanged', (event) => {
+  const weight = event.target.value.getFloat32(0, true);
+  console.log(`Weight: ${weight}g`);
+});
+```
+
+### Dashboard Integration
+
+Fetch real-time brewing metrics:
+
+```javascript
+const response = await fetch('http://weighmybru.local/api/dashboard');
+const data = await response.json();
+console.log(`Weight: ${data.weight}g, Flow: ${data.flowrate}g/s`);
+```
+
+## Development Setup
+
+### Prerequisites
+
+<Steps>
+  <Step title="Install PlatformIO">
+    Use the [PlatformIO IDE](https://platformio.org/) or CLI:
+    ```bash
+    pip install platformio
+    ```
+  </Step>
+  
+  <Step title="Clone Repository">
+    ```bash
+    git clone https://github.com/your-repo/weighmybru.git
+    cd weighmybru
+    ```
+  </Step>
+  
+  <Step title="Build Firmware">
+    ```bash
+    pio run -e esp32s3-supermini  # For SuperMini board
+    pio run -e esp32s3-xiao       # For XIAO ESP32S3 board
+    ```
+  </Step>
+  
+  <Step title="Upload">
+    ```bash
+    pio run -t upload
+    pio run -t uploadfs  # Upload web interface files
+    ```
+  </Step>
+</Steps>
+
+### Project Structure
+
+```
+src/
+├── main.cpp              # Application entry point
+├── WebServer.cpp         # REST API implementation
+├── BluetoothScale.cpp    # BLE protocol handler
+├── Scale.cpp             # HX711 and filtering logic
+├── Display.cpp           # OLED display driver
+├── FlowRate.cpp          # Flow rate calculation
+├── PowerManager.cpp      # Sleep and power management
+└── BatteryMonitor.cpp    # Battery voltage monitoring
+
+include/
+├── BoardConfig.h         # Pin mappings and board variants
+├── Version.h             # Firmware version management
+└── *.h                   # Class headers
+```
+
+## Key Classes
+
+### Scale Class
+
+**File**: `src/Scale.cpp:16`
+
+Handles HX711 communication and adaptive filtering:
+
+```cpp
+class Scale {
+public:
+    bool begin();                    // Initialize HX711
+    float getCurrentWeight();        // Get filtered weight
+    void tare(uint8_t times = 20);  // Zero the scale
+    void set_scale(float factor);    // Update calibration
+    
+    // Filtering configuration
+    void setBrewingThreshold(float threshold);
+    void setStabilityTimeout(unsigned long timeout);
+};
+```
+
+**Adaptive Filtering**: Automatically switches between median filter (brewing activity) and average filter (stable weight) based on the `brewingThreshold` parameter.
+
+### WebServer Class
+
+**File**: `src/WebServer.cpp:111`
+
+Provides REST API endpoints using AsyncWebServer:
+
+```cpp
+void setupWebServer(Scale &scale, FlowRate &flowRate, 
+                   BluetoothScale &bluetoothScale, 
+                   Display &display, 
+                   BatteryMonitor &battery);
+```
+
+### BluetoothScale Class
+
+**File**: `src/BluetoothScale.cpp:25`
+
+Implements dual BLE protocols:
+
+```cpp
+class BluetoothScale : public NimBLEServerCallbacks {
+public:
+    void begin();                    // Initialize BLE stack
+    void update();                   // Send weight notifications
+    void handleTareCommand();        // Process tare requests
+    void handleTimerCommand(cmd);    // Timer start/stop/reset
+    
+private:
+    void sendGaggiMateWeight(float weight);      // 20-byte protocol
+    void sendBeanConquerorWeight(float weight);  // 4-byte float
+};
+```
+
+### FlowRate Class
+
+**File**: `src/FlowRate.cpp`
+
+Calculates real-time pour rate:
+
+```cpp
+class FlowRate {
+public:
+    void update(float currentWeight);
+    float getFlowRate();                    // Current g/s
+    float getTimerAverageFlowRate();        // Average during brew
+    void resetTimerAveraging();             // Reset on tare
+};
+```
+
+## Common Tasks
+
+### Reading Weight
+
+<CodeGroup>
+```cpp C++ (Firmware)
+float weight = scale.getCurrentWeight();
+Serial.printf("Weight: %.2fg\n", weight);
+```
+
+```javascript JavaScript (REST)
+const res = await fetch('http://weighmybru.local/api/weight');
+const weight = parseFloat(await res.text());
+```
+
+```javascript JavaScript (BLE)
+weightChar.addEventListener('characteristicvaluechanged', (e) => {
+  const weight = e.target.value.getFloat32(0, true);
+  console.log(`${weight}g`);
+});
+```
+</CodeGroup>
+
+### Calibrating the Scale
+
+<CodeGroup>
+```cpp C++ (Firmware)
+// Place known weight (e.g., 100g)
+float knownWeight = 100.0;
+long rawValue = scale.getRawValue();
+float calibrationFactor = rawValue / knownWeight;
+scale.set_scale(calibrationFactor);  // Auto-saves to NVS
+```
+
+```bash cURL (REST)
+curl -X POST "http://weighmybru.local/api/calibrate" \
+  -d "knownWeight=100"
+```
+</CodeGroup>
+
+### Controlling the Timer
+
+<CodeGroup>
+```cpp C++ (Firmware)
+display.startTimer();
+delay(5000);
+display.stopTimer();
+unsigned long elapsed = display.getElapsedTime();  // milliseconds
+```
+
+```bash cURL (REST)
+curl -X POST http://weighmybru.local/api/timer/start
+curl -X POST http://weighmybru.local/api/timer/stop
+curl -X POST http://weighmybru.local/api/timer/reset
+```
+
+```cpp C++ (BLE Command)
+uint8_t startTimer[] = {0x03, 0x0A, 0x02, 0x01, 0x00};
+commandChar->writeValue(startTimer, 5);
+```
+</CodeGroup>
+
+### Monitoring Battery
+
+```cpp
+float voltage = batteryMonitor.getBatteryVoltage();  // Volts
+int percentage = batteryMonitor.getBatteryPercentage();  // 0-100
+bool isLow = batteryMonitor.isLowBattery();  // < 20%
+bool isCritical = batteryMonitor.isCriticalBattery();  // < 3.2V
+```
+
+## Power Management
+
+The ESP32-S3 runs at **80MHz** (down from 240MHz default) for optimal battery life:
+
+```cpp
+// main.cpp:44
+setCpuFrequencyMhz(80);
+```
+
+**Update Rates** (Power Optimized):
+- Weight reading: 50ms (20Hz)
+- BLE notifications: 100ms (10Hz)
+- Display refresh: 100ms (10Hz)
+
+## Configuration
+
+Settings are persisted in ESP32 NVS (Non-Volatile Storage):
+
+```cpp
+Preferences preferences;
+preferences.begin("scale", false);
+float calibration = preferences.getFloat("calib", 4195.71);
+preferences.end();
+```
+
+**Namespaces**:
+- `scale` - Calibration factor, filter settings
+- `wifi` - SSID, password, enabled state
+- `display` - Decimal precision (0-2)
+- `battery` - Voltage calibration offset
+
+[Learn more about configuration →](/api/configuration)
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="REST API Reference" icon="webhook" href="/api/web-server">
+    Complete endpoint documentation with examples
+  </Card>
+  <Card title="Bluetooth Protocol" icon="bluetooth" href="/api/bluetooth-protocol">
+    BLE service UUIDs and message formats
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/api/configuration">
+    Board pins, build flags, and customization
+  </Card>
+  <Card title="GitHub Repository" icon="github" href="https://github.com/031devstudios/weighmybru2">
+    View source code and contribute
+  </Card>
+</CardGroup>

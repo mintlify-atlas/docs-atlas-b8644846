@@ -1,0 +1,263 @@
+---
+title: 3D Printing Guide
+description: Print settings, materials, and tips for printing the WeighMyBru² enclosure
+---
+
+## Overview
+
+The WeighMyBru² enclosure consists of several 3D printed parts. All CAD files are available in both **3MF** (ready to print) and **STEP** (for modification) formats.
+
+<Note>
+  Total print time: Approximately **8-12 hours** depending on your printer speed and settings.
+</Note>
+
+## CAD Files Location
+
+All files are located in the `cad` folder of the source repository:
+
+```bash
+cad/
+├── 3mf/           # Ready-to-print files
+└── step/          # Source files for modifications
+```
+
+### Available Files
+
+**3MF Files** (Recommended for printing):
+- `WeighMyBru² - Bottom.3mf` - Standard bottom (requires supports)
+- `WeighMyBru² - Bottom Supported.3mf` - Bottom with built-in supports
+- `WeighMyBru² - Top.3mf` - Top enclosure (0.4mm nozzle)
+- `WeighMyBru² - Top (0.8mm).3mf` - Top enclosure optimized for 0.8mm nozzle
+- `WeighMyBru² - ESP32 Clamp.3mf` - For ESP32-S3 Supermini
+- `WeighMyBru² - XAIO Clamp.3mf` - For XIAO ESP32S3 board
+- `WeighMyBru² - Screen Clamp.3mf` - OLED display holder
+- `WeighMyBru² - Touch Clamp.3mf` - Touch sensor mounting
+- `WeighMyBru² - M2 Washer.3mf` - Spacers for HX711 (print 4x)
+
+**STEP Files**: Available for all parts if you want to modify the design in CAD software.
+
+## Print Settings
+
+### Recommended Settings
+
+| Setting | Value | Notes |
+|---------|-------|-------|
+| **Layer Height** | 0.2mm | 0.16mm for better quality |
+| **Infill** | 20% | Gyroid or grid pattern |
+| **Perimeters** | 3-4 walls | For strength |
+| **Top/Bottom Layers** | 4-5 layers | Solid top surface |
+| **Print Speed** | 50-80mm/s | Slower for better quality |
+| **Support** | See below | Depends on bottom version |
+
+### Part-Specific Settings
+
+<Accordion title="Bottom Enclosure">
+  **Two versions available:**
+  
+  1. **Bottom Supported.3mf** (Recommended)
+     - Built-in engineered supports
+     - Easy to remove
+     - No slicer supports needed
+     - Better print quality
+  
+  2. **Bottom.3mf** (Standard)
+     - Requires slicer-generated supports
+     - Support settings: Tree supports, 5mm Z-distance
+     - More post-processing required
+</Accordion>
+
+<Accordion title="Top Enclosure">
+  **Choose based on your nozzle:**
+  
+  - **Top.3mf**: Standard version for 0.4mm nozzle
+  - **Top (0.8mm).3mf**: Optimized for 0.8mm nozzle (faster print)
+  
+  **Print settings:**
+  - No supports required
+  - Print upside down (flat side on bed)
+  - Use brim if adhesion is an issue
+</Accordion>
+
+<Accordion title="Clamps and Small Parts">
+  - **ESP32/XIAO Clamp**: No supports, 4 perimeters
+  - **Screen Clamp**: No supports, print flat
+  - **M2 Washers**: Print all 4 at once, no supports
+  - **Touch Clamp**: Optional part, no supports
+</Accordion>
+
+## Material Recommendations
+
+### Filament Types
+
+<CardGroup cols={2}>
+  <Card title="PLA" icon="check">
+    **Recommended for beginners**
+    - Easy to print
+    - Good dimensional accuracy
+    - Sufficient strength
+    - Wide color selection
+    - Not heat-resistant (don't place near espresso machine)
+  </Card>
+  <Card title="PETG" icon="star">
+    **Best overall choice**
+    - More durable than PLA
+    - Heat resistant
+    - Better layer adhesion
+    - Slightly more challenging to print
+    - Recommended for kitchen environment
+  </Card>
+</CardGroup>
+
+<Accordion title="Other Materials">
+  **ABS/ASA**
+  - Most durable and heat-resistant
+  - Requires enclosure and ventilation
+  - More warping issues
+  - Overkill for this project
+  
+  **PLA+/PLA Pro**
+  - Stronger than standard PLA
+  - Good compromise
+  - Similar print settings to PLA
+</Accordion>
+
+### Color Recommendations
+
+- **Black**: Classic look, hides layer lines
+- **White**: Clean, modern appearance
+- **Gray**: Professional, shows less wear
+- **Avoid transparent**: Shows internal components and wiring
+
+## Bed Adhesion
+
+<Steps>
+  <Step title="Clean the Build Plate">
+    Use isopropyl alcohol to clean the bed before printing
+  </Step>
+  <Step title="Level Your Bed">
+    Proper first layer is crucial for dimensional accuracy
+  </Step>
+  <Step title="Use Adhesion Aids if Needed">
+    - Glue stick for PLA
+    - Painter's tape for PETG
+    - Hairspray for large prints
+  </Step>
+</Steps>
+
+## Post-Processing
+
+### Heat Set Inserts
+
+<Warning>
+  **Required**: The bottom enclosure requires **2x M3x5x4mm heat set inserts** for mounting the top with screws.
+</Warning>
+
+<Steps>
+  <Step title="Print the Bottom First">
+    The insert locations are pre-modeled into the bottom enclosure
+  </Step>
+  <Step title="Heat Your Soldering Iron">
+    Set temperature to 200-220°C for PLA, 240-260°C for PETG
+  </Step>
+  <Step title="Install Inserts">
+    - Place insert on the hole
+    - Apply gentle pressure with the iron tip
+    - Let it sink in slowly (don't force it)
+    - Keep it straight and level
+    - Let cool completely before removing iron
+  </Step>
+  <Step title="Test Fit">
+    Thread an M3 screw to verify the insert is properly seated
+  </Step>
+</Steps>
+
+<Note>
+  **Pro tip**: Practice on a test piece first if you haven't installed heat set inserts before. Too much heat or pressure can deform the plastic.
+</Note>
+
+### Removing Supports
+
+**For Bottom Supported version:**
+- Use flush cutters to remove the engineered supports
+- They should snap off easily
+- Light sanding may be needed for smooth finish
+
+**For standard Bottom:**
+- Carefully remove tree supports with pliers
+- Be gentle to avoid breaking thin walls
+- Clean up with a hobby knife
+
+### Surface Finishing (Optional)
+
+<Accordion title="Sanding">
+  - Start with 120 grit, progress to 220 grit
+  - Focus on visible surfaces
+  - Be careful around screw holes
+</Accordion>
+
+<Accordion title="Vapor Smoothing">
+  - Only for ABS/ASA prints
+  - Not recommended for functional parts
+  - Can affect dimensional accuracy
+</Accordion>
+
+## Print Quality Tips
+
+<Steps>
+  <Step title="Calibrate Your Printer">
+    - Run temperature towers
+    - Calibrate flow rate
+    - Test retraction settings
+  </Step>
+  <Step title="Dry Your Filament">
+    Moisture can cause stringing and poor layer adhesion. Dry PETG for 4-6 hours at 65°C.
+  </Step>
+  <Step title="Use the Right Orientation">
+    - Bottom/Top: Flat side down
+    - Clamps: Flat side down
+    - Washers: Print standing up for best results
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| **Warping corners** | Use brim, check bed level, increase bed temperature |
+| **Stringing** | Lower print temperature, increase retraction |
+| **Weak layer adhesion** | Increase temperature, dry filament, slow down |
+| **Dimensionally inaccurate** | Calibrate e-steps, check flow rate multiplier |
+| **Heat insert melts plastic** | Lower iron temperature, work slower |
+
+## Quality Check
+
+Before assembly, verify:
+
+<Steps>
+  <Step title="Check Screw Holes">
+    Test fit M3 screws in the heat set inserts
+  </Step>
+  <Step title="Verify Component Fit">
+    - ESP32 board fits in clamp
+    - OLED display fits in opening
+    - Load cell mounting points are clear
+  </Step>
+  <Step title="Inspect Surfaces">
+    - No major defects or gaps
+    - Touch sensor areas are smooth
+    - Bottom sits flat on a surface
+  </Step>
+</Steps>
+
+## Next Steps
+
+Once all parts are printed and heat set inserts are installed:
+
+<CardGroup cols={2}>
+  <Card title="Bill of Materials" icon="list-check" href="/build/bill-of-materials">
+    Verify you have all electronic components
+  </Card>
+  <Card title="Assembly Guide" icon="screwdriver-wrench" href="/build/assembly">
+    Start building your scale
+  </Card>
+</CardGroup>

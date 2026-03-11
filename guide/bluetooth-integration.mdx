@@ -1,0 +1,602 @@
+---
+title: Bluetooth Integration
+description: Connecting WeighMyBru to GaggiMate and Bean Conqueror
+---
+
+WeighMyBru features Bluetooth Low Energy (BLE) connectivity for integration with brewing apps like GaggiMate and Bean Conqueror. This guide covers pairing, protocol details, and troubleshooting.
+
+## Bluetooth Protocol Overview
+
+**BLE Stack:**
+- **Library**: NimBLE (lightweight BLE stack for ESP32)
+- **Device Name**: `WeighMyBru`
+- **Service UUID**: `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`
+- **Power Level**: Moderate (0dBm) for balance between range and battery life
+- **Update Rate**: 50ms (20 updates per second)
+
+**Supported Apps:**
+- **GaggiMate**: Espresso machine automation (primary use case)
+- **Bean Conqueror**: Coffee brewing journal and timer
+
+<Note>
+WeighMyBru uses unique UUIDs to avoid conflicts with Bookoo scales and other BLE devices.
+</Note>
+
+## Dual-Protocol Support
+
+WeighMyBru simultaneously supports both GaggiMate and Bean Conqueror protocols:
+
+### GaggiMate Protocol (WeighMyBru Format)
+
+**Characteristic UUID**: `6E400002-B5A3-F393-E0A9-E50E24DCCA9E`
+
+**Data Format**: 20-byte protocol with headers and checksums
+
+```
+[Product_ID][Msg_Type][Reserved×4][Sign][Weight_H][Weight_M][Weight_L][...][Checksum]
+```
+
+**Properties**: READ, NOTIFY, INDICATE
+
+**Weight Encoding:**
+- Weight in grams × 100 (0.01g precision)
+- 3-byte big-endian format
+- Sign byte: 43 (positive), 45 (negative)
+- Product ID: 0x03 (WeighMyBru identifier)
+
+**Example:**
+```cpp
+// 45.67g encoded as:
+weight_int = 4567  // 45.67 × 100
+weight_bytes = [0x00, 0x11, 0xD7]  // Big endian
+sign = 43  // Positive
+```
+
+### Bean Conqueror Protocol (Simple Float)
+
+**Characteristic UUID**: `6E400004-B5A3-F393-E0A9-E50E24DCCA9E`
+
+**Data Format**: 4-byte float in little-endian byte order
+
+```
+[float32_little_endian]
+```
+
+**Properties**: READ, NOTIFY, INDICATE
+
+**Weight Encoding:**
+- Direct float value in grams
+- Little-endian byte order (native ESP32 format)
+- Full floating-point precision
+
+**Example:**
+```cpp
+// 45.67g encoded as:
+float weight = 45.67;
+uint8_t bytes[4] = {0x85, 0xEB, 0x36, 0x42};  // Little endian
+```
+
+## Command Characteristic
+
+**Characteristic UUID**: `6E400003-B5A3-F393-E0A9-E50E24DCCA9E`
+
+**Properties**: WRITE, WRITE_NR, NOTIFY
+
+**Purpose**: Receive commands from apps (tare, timer control)
+
+### Command Format
+
+```
+[Product_ID][Message_Type][Command][Trigger][Reserved]
+```
+
+**Command Codes:**
+- `0x01` - Tare scale
+- `0x02` - Start timer
+- `0x03` - Stop timer
+- `0x04` - Reset timer
+
+**Message Type:**
+- `0x0A` - System command
+- `0x0B` - Weight data
+
+**Product ID:**
+- `0x03` - WeighMyBru
+- `0x02` - GaggiMate (also accepted for compatibility)
+
+## Pairing Process
+
+<Steps>
+  <Step title="Enable Bluetooth on Device">
+    WeighMyBru advertises automatically on startup:
+    - Device name: `WeighMyBru`
+    - Service UUID visible in advertisement
+    - Continuous advertising when disconnected
+  </Step>
+  
+  <Step title="Scan for Devices">
+    In your brewing app (GaggiMate or Bean Conqueror):
+    - Open Bluetooth settings
+    - Scan for BLE devices
+    - Look for "WeighMyBru" in the list
+  </Step>
+  
+  <Step title="Connect to WeighMyBru">
+    Select "WeighMyBru" from the scan results:
+    - Connection establishes automatically
+    - No PIN or pairing code required
+    - Advertising stops when connected
+  </Step>
+  
+  <Step title="Subscribe to Weight Notifications">
+    The app should subscribe to weight characteristic:
+    - **GaggiMate**: Subscribe to `6E400002-...`
+    - **Bean Conqueror**: Subscribe to `6E400004-...`
+    - Both can be subscribed simultaneously
+  </Step>
+  
+  <Step title="Verify Connection">
+    Confirm successful connection:
+    - "BT" indicator on OLED display shows rectangle border
+    - App displays current weight
+    - Weight updates in real-time (20 Hz)
+  </Step>
+</Steps>
+
+## Features Available via Bluetooth
+
+### Real-Time Weight Data
+
+**Update Rate**: 50ms (20 updates per second)
+
+**Precision**: 
+- GaggiMate: 0.01g (hundredths)
+- Bean Conqueror: Full float precision
+
+**Automatic Notifications**:
+- Enabled upon subscription
+- No polling required
+- Minimal latency (less than 50ms)
+
+### Tare Command
+
+**Command**: `[0x03, 0x0A, 0x01, 0x01, 0x00]`
+
+**Action**:
+1. Zeros the scale reading (20 readings averaged)
+2. Resets timer to 0:00.000
+3. Resets flow rate averaging
+4. Sends confirmation response
+
+**Response**: `[0x03, 0x0A, 0x01, 0x01, 0x00]`
+
+**Use Case**: Starting a fresh brew in GaggiMate or Bean Conqueror
+
+### Timer Start
+
+**Command**: `[0x03, 0x0A, 0x02, 0x01, 0x00]`
+
+**Action**:
+1. Starts the brew timer on WeighMyBru
+2. Timer displays on OLED
+3. Flow rate averaging begins
+4. Sends start confirmation
+
+**Response**: `[0x03, 0x0A, 0x02, 0x01, 0x00]`
+
+**Use Case**: Synchronized timer control from app
+
+### Timer Stop
+
+**Command**: `[0x03, 0x0A, 0x03, 0x01, 0x00]`
+
+**Action**:
+1. Pauses the brew timer
+2. Timer value freezes
+3. Flow rate averaging pauses
+4. Sends stop confirmation
+
+**Response**: `[0x03, 0x0A, 0x03, 0x01, 0x00]`
+
+### Timer Reset
+
+**Command**: `[0x03, 0x0A, 0x04, 0x01, 0x00]`
+
+**Action**:
+1. Resets timer to 0:00.000
+2. Returns to stopped state
+3. Flow rate averaging resets
+4. Sends reset confirmation
+
+**Response**: `[0x03, 0x0A, 0x04, 0x01, 0x00]`
+
+### Heartbeat
+
+**Interval**: Every 2 seconds
+
+**Purpose**: Keep connection alive, detect disconnections
+
+**Message**: `[0x02, 0x00]` (system heartbeat)
+
+## GaggiMate Integration
+
+GaggiMate is the primary use case for WeighMyBru Bluetooth connectivity.
+
+### Features
+
+- **Real-time weight tracking**: Shot weight monitoring during extraction
+- **Flow profiling**: Weight-based flow rate control
+- **Auto-stop**: Stop shot at target weight
+- **Multi-stage shots**: Weight-based shot profiles
+
+### Connection Steps
+
+<Steps>
+  <Step title="Open GaggiMate App">
+    Launch GaggiMate on your device (typically an ESP32-based controller).
+  </Step>
+  
+  <Step title="Navigate to Scale Settings">
+    Find Bluetooth scale configuration in GaggiMate settings.
+  </Step>
+  
+  <Step title="Scan and Select WeighMyBru">
+    Scan for BLE scales and select "WeighMyBru" from the list.
+  </Step>
+  
+  <Step title="Test Connection">
+    Place a weight on the scale. GaggiMate should display the weight in real-time.
+  </Step>
+  
+  <Step title="Configure Shot Settings">
+    Set target weight, flow profile, and auto-stop parameters in GaggiMate.
+  </Step>
+</Steps>
+
+### Protocol Details
+
+GaggiMate uses the WeighMyBru protocol (20-byte format) on characteristic `6E400002-...`:
+
+```cpp
+// Example weight notification for GaggiMate
+float weight = 36.5;  // Target espresso dose
+int32_t weight_int = 3650;  // 36.5 × 100
+
+uint8_t payload[20] = {
+    0x03,              // Product ID (WeighMyBru)
+    0x0B,              // Message type (weight)
+    0x00, 0x00, 0x00, 0x00,  // Reserved
+    43,                // Sign (positive)
+    0x00, 0x0E, 0x42,  // Weight bytes (big endian)
+    // ... remaining bytes
+};
+payload[19] = calculateChecksum(payload, 19);
+```
+
+## Bean Conqueror Integration
+
+Bean Conqueror is a comprehensive coffee brewing journal app.
+
+### Features
+
+- **Brewing timer**: Synchronized with WeighMyBru timer
+- **Weight logging**: Record weight throughout brew
+- **Recipe management**: Save brew parameters and weights
+- **Flow rate tracking**: Monitor extraction flow rate
+
+### Connection Steps
+
+<Steps>
+  <Step title="Open Bean Conqueror App">
+    Launch Bean Conqueror on your iOS or Android device.
+  </Step>
+  
+  <Step title="Navigate to Scale Settings">
+    Go to Settings → Connected Devices → Scales
+  </Step>
+  
+  <Step title="Add New Scale">
+    Select "Add Bluetooth Scale" and scan for devices.
+  </Step>
+  
+  <Step title="Select WeighMyBru">
+    Choose "WeighMyBru" from the list of discovered devices.
+  </Step>
+  
+  <Step title="Test Integration">
+    Start a brew and verify weight and timer sync between app and scale.
+  </Step>
+</Steps>
+
+### Protocol Details
+
+Bean Conqueror uses the simple float format on characteristic `6E400004-...`:
+
+```cpp
+// Example weight notification for Bean Conqueror  
+float weight = 15.7;  // Pour-over coffee dose
+
+union {
+    float floatValue;
+    uint8_t bytes[4];
+} weightData;
+
+weightData.floatValue = weight;
+// bytes[] = {0x66, 0x66, 0x7B, 0x41}  // Little endian
+```
+
+## Connection Troubleshooting
+
+### Can't Find WeighMyBru in Scan
+
+**Symptoms**: Device not appearing in Bluetooth scan results
+
+**Solutions**:
+
+<Steps>
+  <Step title="Check Bluetooth Initialization">
+    Serial console should show:
+    ```
+    BluetoothScale: Successfully started advertising as WeighMyBru
+    ```
+    
+    If you see errors, check available heap memory (needs greater than 50KB).
+  </Step>
+  
+  <Step title="Verify Advertising">
+    Use a BLE scanner app (nRF Connect, LightBlue) to verify advertising:
+    - Device name: `WeighMyBru`
+    - Service UUID: `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`
+  </Step>
+  
+  <Step title="Check for Existing Connection">
+    WeighMyBru stops advertising when connected. Disconnect any active connections.
+  </Step>
+  
+  <Step title="Restart Bluetooth">
+    Power cycle the scale or restart via web interface.
+  </Step>
+</Steps>
+
+### Connection Drops Frequently
+
+**Symptoms**: BLE connection established but disconnects after a few seconds
+
+**Causes**:
+- Weak signal strength
+- Interference from WiFi or other devices
+- Low battery voltage
+- App-side timeout issues
+
+**Solutions**:
+
+<Steps>
+  <Step title="Check Signal Strength">
+    View signal strength via web interface:
+    ```bash
+    curl http://weighmybru.local/api/signal-strength
+    ```
+    
+    RSSI should be >-70 dBm for stable connection.
+  </Step>
+  
+  <Step title="Reduce Distance">
+    Move device closer to the scale (BLE range typically 10-30 feet).
+  </Step>
+  
+  <Step title="Check Battery Voltage">
+    Low battery (less than 3.3V) can cause BLE instability:
+    ```bash
+    curl http://weighmybru.local/api/battery
+    ```
+  </Step>
+  
+  <Step title="Disable WiFi">
+    WiFi and BLE share the 2.4GHz band. Disable WiFi to reduce interference:
+    - Hold tare sensor for 5+ seconds
+    - Or use web interface WiFi toggle
+  </Step>
+</Steps>
+
+### Weight Data Not Updating
+
+**Symptoms**: Connection established but weight doesn't change
+
+**Solutions**:
+
+<Steps>
+  <Step title="Verify Characteristic Subscription">
+    App must subscribe to notifications on the weight characteristic:
+    - GaggiMate: `6E400002-...`
+    - Bean Conqueror: `6E400004-...`
+  </Step>
+  
+  <Step title="Check Scale Status">
+    Verify HX711 is connected:
+    ```bash
+    curl http://weighmybru.local/api/scale/status
+    ```
+  </Step>
+  
+  <Step title="Monitor Serial Console">
+    Weight notifications are logged:
+    ```
+    BluetoothScale: Sent GaggiMate weight 45.20g
+    BluetoothScale: Sent Bean Conqueror weight 45.20g
+    ```
+  </Step>
+  
+  <Step title="Test with BLE Scanner">
+    Use nRF Connect or LightBlue to verify characteristic values update.
+  </Step>
+</Steps>
+
+### Commands Not Working (Tare, Timer)
+
+**Symptoms**: Tare or timer commands don't affect the scale
+
+**Solutions**:
+
+<Steps>
+  <Step title="Verify Command Format">
+    Commands must match exact format:
+    ```
+    Tare: [0x03, 0x0A, 0x01, 0x01, 0x00]
+    ```
+  </Step>
+  
+  <Step title="Check Product ID">
+    WeighMyBru accepts:
+    - Product ID `0x03` (WeighMyBru)
+    - Product ID `0x02` (GaggiMate compatibility)
+  </Step>
+  
+  <Step title="Monitor Serial Output">
+    Incoming commands are logged:
+    ```
+    BluetoothScale: Received message - Product: 0x03, Type: 0x0A
+    BluetoothScale: Executing tare command
+    ```
+  </Step>
+  
+  <Step title="Verify Display Reference">
+    Timer commands require display reference. Check initialization:
+    ```cpp
+    bluetoothScale.setDisplay(&display);
+    ```
+  </Step>
+</Steps>
+
+## Signal Strength Monitoring
+
+Monitor Bluetooth signal strength via the web interface:
+
+### API Endpoint
+
+```bash
+curl http://weighmybru.local/api/signal-strength
+```
+
+**Response:**
+```json
+{
+  "wifi": {
+    "signal_strength": -45,
+    "signal_quality": "Very Good"
+  },
+  "bluetooth": {
+    "connected": true,
+    "signal_strength": -55,
+    "signal_quality": "Good",
+    "connection_handle": 0,
+    "service_uuid": "6E400001-B5A3-F393-E0A9-E50E24DCCA9E",
+    "device_name": "WeighMyBru"
+  }
+}
+```
+
+### Signal Quality Ranges
+
+- **Excellent**: ≥-30 dBm
+- **Very Good**: -30 to -50 dBm  
+- **Good**: -50 to -60 dBm
+- **Fair**: -60 to -70 dBm
+- **Weak**: -70 to -80 dBm
+- **Very Weak**: Below -80 dBm
+
+<Note>
+Bluetooth RSSI is not always available on ESP32 BLE server connections. The firmware attempts to retrieve it when possible.
+</Note>
+
+## Power Consumption
+
+**BLE Power Levels:**
+- Advertising: 0dBm (moderate power)
+- Connected: 0dBm (moderate power)
+- Reduced from default to minimize current draw during boot
+
+**Battery Impact:**
+- Active BLE connection: ~20-30mA additional current
+- WiFi + BLE simultaneously: ~150mA total
+- BLE only (WiFi off): ~100mA total
+
+**Optimization:**
+Disable WiFi when using BLE to maximize battery life:
+```bash
+curl -X POST http://weighmybru.local/api/wifi-toggle
+```
+
+Or hold tare sensor for 5+ seconds.
+
+## Developer Integration
+
+For developers building custom integrations:
+
+### JavaScript Example (Web Bluetooth API)
+
+```javascript
+// Connect to WeighMyBru
+const device = await navigator.bluetooth.requestDevice({
+  filters: [{name: 'WeighMyBru'}],
+  optionalServices: ['6E400001-B5A3-F393-E0A9-E50E24DCCA9E']
+});
+
+const server = await device.gatt.connect();
+const service = await server.getPrimaryService(
+  '6E400001-B5A3-F393-E0A9-E50E24DCCA9E'
+);
+
+// Subscribe to Bean Conqueror weight (simple float)
+const weightChar = await service.getCharacteristic(
+  '6E400004-B5A3-F393-E0A9-E50E24DCCA9E'
+);
+
+await weightChar.startNotifications();
+weightChar.addEventListener('characteristicvaluechanged', (event) => {
+  const value = event.target.value;
+  const weight = value.getFloat32(0, true);  // Little endian
+  console.log('Weight:', weight, 'g');
+});
+
+// Send tare command
+const commandChar = await service.getCharacteristic(
+  '6E400003-B5A3-F393-E0A9-E50E24DCCA9E'
+);
+const tareCommand = new Uint8Array([0x03, 0x0A, 0x01, 0x01, 0x00]);
+await commandChar.writeValue(tareCommand);
+```
+
+### Python Example (Bleak Library)
+
+```python
+import asyncio
+from bleak import BleakClient, BleakScanner
+import struct
+
+SERVICE_UUID = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
+WEIGHT_UUID = "6E400004-B5A3-F393-E0A9-E50E24DCCA9E"  # Bean Conqueror
+COMMAND_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
+
+def weight_callback(sender, data):
+    weight = struct.unpack('<f', data)[0]  # Little endian float
+    print(f"Weight: {weight:.2f}g")
+
+async def main():
+    # Find WeighMyBru
+    device = await BleakScanner.find_device_by_name("WeighMyBru")
+    
+    async with BleakClient(device) as client:
+        # Subscribe to weight notifications
+        await client.start_notify(WEIGHT_UUID, weight_callback)
+        
+        # Send tare command
+        tare_cmd = bytes([0x03, 0x0A, 0x01, 0x01, 0x00])
+        await client.write_gatt_char(COMMAND_UUID, tare_cmd)
+        
+        # Keep connection alive
+        await asyncio.sleep(60)
+
+asyncio.run(main())
+```
+
+For complete protocol documentation, see the [Bean Conqueror Integration Details](https://github.com/Stienvdh/WeighMyBru/blob/main/docs/Bean_Conqueror_Integration_Details.md) in the source repository.

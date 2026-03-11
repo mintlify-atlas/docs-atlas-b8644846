@@ -1,80 +1,213 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Get your WeighMyBru² smart coffee scale up and running in minutes"
 ---
 
-## Get started in three steps
+## Get started with web-based installation
 
-Get your documentation site running locally and make your first customization.
+The fastest way to get your WeighMyBru² scale working is through our web-based installer. No software installation required - just a browser and a USB cable!
 
-### Step 1: Set up your local environment
+<Note>
+**What you'll need:**
+- ESP32-S3 board (Supermini or XIAO ESP32S3)
+- USB cable
+- Chrome, Edge, or Opera browser
+- WiFi network (2.4GHz)
+</Note>
+
+<Steps>
+  <Step title="Connect your ESP32 board">
+    Connect your ESP32-S3 board to your computer using a USB cable. Make sure your browser supports Web Serial API (Chrome, Edge, or Opera).
+  </Step>
+
+  <Step title="Open the web installer">
+    Visit [weighmybru.com](https://weighmybru.com) and click the **"Install Firmware"** button.
+  </Step>
+
+  <Step title="Select your board type">
+    Choose your board variant from the options:
+    - **ESP32-S3 Supermini** - The most common option
+    - **XIAO ESP32S3** - For Seeed XIAO boards
+    
+    The installer will automatically flash both the firmware and filesystem (required for the web interface).
+  </Step>
+
+  <Step title="Follow the browser prompts">
+    Your browser will guide you through the installation process:
+    1. Select the correct serial port when prompted
+    2. Click **"Install"** to begin flashing
+    3. Wait for the process to complete (typically 2-3 minutes)
+    
+    <Warning>
+    Do not disconnect the USB cable during installation!
+    </Warning>
+  </Step>
+
+  <Step title="Verify the installation">
+    After installation completes:
+    1. The device will automatically restart
+    2. You should see the OLED display initialize
+    3. The scale will enter WiFi setup mode
+  </Step>
+</Steps>
+
+## First-time setup
+
+After flashing the firmware, you'll need to configure WiFi and calibrate your scale.
+
+### WiFi configuration
+
+<Steps>
+  <Step title="Connect to the setup network">
+    When the scale boots for the first time, it creates a WiFi access point:
+    - Network name: **WeighMyBru-XXXX** (where XXXX are unique characters)
+    - Password: Check the OLED display or documentation
+  </Step>
+
+  <Step title="Open the configuration portal">
+    Once connected to the WiFi network:
+    1. Open your browser and navigate to `192.168.4.1`
+    2. Enter your home WiFi credentials
+    3. Save the settings
+    
+    The scale will restart and connect to your WiFi network.
+  </Step>
+
+  <Step title="Access the web interface">
+    Find your scale's IP address on your router or check the OLED display. Open a browser and navigate to that IP address to access the web dashboard.
+  </Step>
+</Steps>
+
+### Initial calibration
+
+<Note>
+Before using your scale for coffee brewing, you must calibrate it with a known weight.
+</Note>
+
+1. Access the web dashboard at your scale's IP address
+2. Navigate to the **Calibration** section
+3. Follow the on-screen instructions:
+   - Place an empty container on the scale
+   - Tare the scale
+   - Add a known weight (e.g., 100g or 200g)
+   - Enter the actual weight value
+   - Click **"Calibrate"**
+4. Verify accuracy by weighing different objects
+
+## Verify everything works
+
+<CardGroup cols={2}>
+  <Card title="Web Interface" icon="browser">
+    Open your browser and navigate to your scale's IP address. You should see the real-time weight display and flowrate graph.
+  </Card>
+
+  <Card title="Scale Display" icon="display">
+    The OLED screen should show the current weight, battery level, and connection status.
+  </Card>
+
+  <Card title="Touch Controls" icon="hand-pointer">
+    Test the capacitive touch pads:
+    - **Left pad**: Tare/zero the scale
+    - **Right pad**: Change display mode
+  </Card>
+
+  <Card title="GaggiMate Connection" icon="bluetooth">
+    If using with GaggiMate, enable Bluetooth pairing in the settings menu.
+  </Card>
+</CardGroup>
+
+## Alternative: PlatformIO installation
+
+For advanced users or developers who want to build from source:
+
+<CodeGroup>
+```bash Prerequisites
+# Install VS Code and PlatformIO extension
+# Clone the repository
+git clone https://github.com/031-dev/WeighMyBru2.git
+cd WeighMyBru2
+```
+
+```bash Build & Upload - Supermini
+# Build and upload firmware for ESP32-S3 Supermini
+pio run -e esp32s3-supermini -t upload
+
+# Upload filesystem (REQUIRED for web interface)
+pio run -e esp32s3-supermini -t uploadfs
+```
+
+```bash Build & Upload - XIAO
+# Build and upload firmware for XIAO ESP32S3
+pio run -e esp32s3-xiao -t upload
+
+# Upload filesystem (REQUIRED for web interface)
+pio run -e esp32s3-xiao -t uploadfs
+```
+</CodeGroup>
+
+<Warning>
+**Important:** After uploading the firmware via PlatformIO, you **must also upload the filesystem** using the `uploadfs` target. Without this step, the web interface will not work.
+</Warning>
+
+### Why both uploads are needed
+
+- **Firmware** (`upload`): Contains the main program logic
+- **Filesystem** (`uploadfs`): Contains the web interface HTML/CSS/JavaScript files
+
+The web-based installer handles both automatically, which is why it's recommended for most users.
+
+## Troubleshooting
 
 <AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
+  <Accordion icon="wifi" title="Can't connect to WiFi">
+    - Ensure you're using a 2.4GHz WiFi network (5GHz is not supported)
+    - For ESP32-S3 Supermini boards, you may need to add an external antenna (see troubleshooting guide)
+    - Try moving closer to your WiFi router
+    - Check that your WiFi credentials are correct (case-sensitive)
   </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+
+  <Accordion icon="browser" title="Web interface not loading">
+    - Verify you uploaded the filesystem (for PlatformIO users)
+    - Clear your browser cache and try again
+    - Check that the scale is connected to WiFi (check OLED display)
+    - Try accessing via IP address instead of mDNS name
   </Accordion>
-</AccordionGroup>
 
-### Step 2: Deploy your changes
+  <Accordion icon="scale-balanced" title="Scale readings are inaccurate">
+    - Re-run the calibration procedure with a known weight
+    - Ensure the scale is on a flat, stable surface
+    - Check that the load cell is properly connected
+    - Verify the HX711 module is securely wired
+  </Accordion>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
+  <Accordion icon="usb-drive" title="USB not recognized during flashing">
+    - Try a different USB cable (must support data transfer)
+    - Install [CH340 or CP2102 drivers](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers) if needed
+    - For ESP32-S3 Supermini, press and hold the BOOT button while plugging in USB
+    - Try a different USB port on your computer
   </Accordion>
 </AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
+  <Card title="Build Guide" icon="screwdriver-wrench" href="/build/bill-of-materials">
+    Complete hardware assembly instructions with wiring diagrams.
+  </Card>
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+  <Card title="User Guide" icon="book" href="/guide/web-interface">
+    Learn about all features, modes, and advanced settings.
+  </Card>
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+  <Card title="Bluetooth Integration" icon="bluetooth" href="/guide/bluetooth-integration">
+    Connect your scale to GaggiMate for automatic shot tracking.
+  </Card>
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Integrate WeighMyBru² with your own applications.
+  </Card>
 </CardGroup>
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+**Need help?** Join our [Discord community](https://discord.gg/HYp4TSEjSf) for support and to share your build!
 </Note>

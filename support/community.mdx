@@ -1,0 +1,637 @@
+---
+title: 'Community & Support'
+description: 'Get help, contribute, and connect with the WeighMyBru² community'
+icon: 'users'
+---
+
+WeighMyBru² is an open-source project built by coffee enthusiasts for coffee enthusiasts. Join our community to get help, share your builds, and contribute to the project.
+
+## Getting Help
+
+### Discord Community (Primary Support)
+
+<Card title="Join Our Discord Server" icon="discord" href="https://discord.gg/HYp4TSEjSf">
+  The best place for real-time help, community discussion, and direct support from developers and experienced builders.
+</Card>
+
+**What you'll find on Discord:**
+- 💬 **General Discussion**: Chat about coffee, scales, and DIY projects
+- 🔧 **Troubleshooting**: Get help with build issues and firmware problems
+- 📸 **Show Your Build**: Share photos of your completed scale
+- 💡 **Feature Requests**: Suggest new features and improvements
+- 🐛 **Bug Reports**: Report issues and help developers reproduce them
+- 👨‍💻 **Development**: Discuss code contributions and technical details
+- 📚 **Resources**: Shared guides, tips, and component recommendations
+
+**Why Discord?**
+- **Fast responses**: Active community means quick help
+- **Rich media**: Share photos, videos, and serial monitor logs easily
+- **Voice channels**: Complex troubleshooting with screen sharing
+- **Community knowledge**: Learn from others' experiences
+- **Direct developer access**: Project maintainers are active members
+
+<Note>
+  Discord is the recommended first stop for any questions or issues. The community is friendly and welcoming to beginners!
+</Note>
+
+---
+
+### GitHub Repository
+
+<CardGroup cols={2}>
+  <Card title="WeighMyBru² Repository" icon="github" href="https://github.com/031devstudios/WeighMyBru">
+    Access source code, report issues, and submit pull requests
+  </Card>
+  <Card title="Documentation Site" icon="book" href="https://weighmybru.com">
+    Complete guides, API reference, and tutorials
+  </Card>
+</CardGroup>
+
+**GitHub is best for:**
+- 🐛 **Bug Reports**: Detailed issue tracking with reproduction steps
+- ✨ **Feature Requests**: Formal proposals for new functionality
+- 🔍 **Code Review**: Review and discuss pull requests
+- 📋 **Project Planning**: Track development roadmap and milestones
+- 📦 **Releases**: Download firmware binaries and changelogs
+- 📖 **Documentation**: Contribute to docs and guides
+
+**How to Use GitHub Issues:**
+
+<Steps>
+  <Step title="Search existing issues">
+    Check if your bug/feature has already been reported
+  </Step>
+  <Step title="Create a new issue">
+    Use the appropriate template (Bug Report or Feature Request)
+  </Step>
+  <Step title="Provide detailed information">
+    Include:
+    - Firmware version and board type
+    - Steps to reproduce (for bugs)
+    - Serial monitor logs
+    - Photos (if hardware-related)
+    - Expected vs actual behavior
+  </Step>
+  <Step title="Engage with responses">
+    Answer questions from developers and provide additional info
+  </Step>
+  <Step title="Test fixes">
+    When a fix is released, verify it resolves your issue
+  </Step>
+</Steps>
+
+<Warning>
+  For general questions or quick troubleshooting, **use Discord instead of GitHub Issues**. GitHub is for tracking actionable bugs and feature requests, not general support.
+</Warning>
+
+---
+
+## Contributing to the Project
+
+WeighMyBru² is open source and welcomes contributions from the community!
+
+### Ways to Contribute
+
+<CardGroup cols={2}>
+  <Card title="Code Contributions" icon="code">
+    Improve firmware, fix bugs, add features
+  </Card>
+  <Card title="Documentation" icon="book-open">
+    Write guides, improve tutorials, fix typos
+  </Card>
+  <Card title="Hardware Designs" icon="screwdriver-wrench">
+    Create case variations, PCB designs, mounting solutions
+  </Card>
+  <Card title="Testing & QA" icon="vial">
+    Test new features, report bugs, verify fixes
+  </Card>
+  <Card title="Community Support" icon="comments">
+    Help others in Discord, answer questions, share knowledge
+  </Card>
+  <Card title="Content Creation" icon="video">
+    Write blog posts, make videos, create tutorials
+  </Card>
+</CardGroup>
+
+---
+
+### Code Contributions
+
+**Getting Started:**
+
+<Steps>
+  <Step title="Set up development environment">
+    ```bash
+    # Clone the repository
+    git clone https://github.com/031devstudios/WeighMyBru.git
+    cd WeighMyBru
+    
+    # Open in VS Code with PlatformIO
+    code .
+    ```
+  </Step>
+  
+  <Step title="Create a feature branch">
+    ```bash
+    git checkout -b feature/your-feature-name
+    # or
+    git checkout -b fix/bug-description
+    ```
+  </Step>
+  
+  <Step title="Make your changes">
+    - Follow existing code style and conventions
+    - Add comments for complex logic
+    - Test on both SuperMini and XIAO boards if possible
+  </Step>
+  
+  <Step title="Commit with clear messages">
+    ```bash
+    git add .
+    git commit -m "Add feature: description of what you added"
+    # or
+    git commit -m "Fix: description of what you fixed"
+    ```
+  </Step>
+  
+  <Step title="Push and create pull request">
+    ```bash
+    git push origin feature/your-feature-name
+    ```
+    Then create a pull request on GitHub with a clear description.
+  </Step>
+</Steps>
+
+**Contribution Guidelines:**
+
+<Accordion title="Code Style">
+  - Use descriptive variable and function names
+  - Follow existing indentation (spaces, not tabs)
+  - Add comments for non-obvious code
+  - Keep functions focused and modular
+  - Match existing naming conventions:
+    - Classes: `PascalCase` (e.g., `BluetoothScale`)
+    - Functions: `camelCase` (e.g., `getWeight()`)
+    - Constants: `UPPER_SNAKE_CASE` (e.g., `HX711_DATA_PIN`)
+</Accordion>
+
+<Accordion title="Testing Requirements">
+  - Test on actual hardware (not just compilation)
+  - Verify both SuperMini and XIAO if possible
+  - Check serial monitor for errors or warnings
+  - Test edge cases (low battery, no WiFi, BLE disconnects, etc.)
+  - Ensure existing functionality still works (regression testing)
+  - Document any new configuration options
+</Accordion>
+
+<Accordion title="Documentation">
+  - Update README.md if adding user-facing features
+  - Add comments to header files for new functions
+  - Update API documentation for new endpoints
+  - Include usage examples in pull request description
+</Accordion>
+
+<Accordion title="Pull Request Process">
+  1. **Describe your changes**: Clear title and description
+  2. **Link related issues**: Use "Fixes #123" or "Related to #456"
+  3. **Provide context**: Explain why the change is needed
+  4. **Show testing**: Include test results or serial logs
+  5. **Be responsive**: Answer questions and make requested changes
+  6. **Be patient**: Maintainers review in their free time
+</Accordion>
+
+**Areas We Need Help With:**
+- 🔋 Power optimization improvements
+- 📱 Additional app integrations (Brewfather, etc.)
+- 🎨 Web interface enhancements
+- 🐛 Bug fixes and stability improvements
+- 📊 New filter algorithms
+- 🌐 Internationalization/translations
+- ⚡ OTA update implementation
+- 📡 New BLE protocol support
+
+---
+
+### Hardware Contributions
+
+**Case Designs:**
+- Alternative case designs for different aesthetics
+- Variations for different load cell types
+- Mounting solutions for specific coffee setups
+- Compact designs or larger versions
+
+**Share your CAD files:**
+1. Export as STEP or STL files
+2. Include assembly instructions
+3. Document any BOM changes
+4. Share on Discord and/or GitHub
+5. License under same CC BY-NC-SA 4.0
+
+**PCB Designs:**
+- Custom PCBs to replace breadboard wiring
+- Integrated solutions with all components
+- Shield boards for ESP32 modules
+- Power management improvements
+
+<Note>
+  Hardware contributions should maintain compatibility with the standard firmware, or clearly document required firmware modifications.
+</Note>
+
+---
+
+### Documentation Contributions
+
+**Types of Documentation Needed:**
+- Step-by-step build guides with photos
+- Video tutorials
+- Troubleshooting tips from your experience
+- Component sourcing guides for different countries
+- Translations to other languages
+- API reference improvements
+- Code documentation and comments
+
+**How to Contribute Documentation:**
+
+<Steps>
+  <Step title="For website docs">
+    Documentation source is in the repository. Edit `.mdx` files and submit a pull request.
+  </Step>
+  
+  <Step title="For guides and tutorials">
+    Share in Discord, create GitHub wiki pages, or write blog posts with links.
+  </Step>
+  
+  <Step title="For translations">
+    Contact maintainers in Discord to discuss translation process and tools.
+  </Step>
+</Steps>
+
+---
+
+## Sharing Your Build
+
+**We love seeing completed builds!**
+
+<CardGroup cols={2}>
+  <Card title="Share on Discord" icon="discord">
+    Post photos in the #show-your-build channel
+  </Card>
+  <Card title="Tag on Social Media" icon="hashtag">
+    Use #WeighMyBru on Twitter, Instagram, Reddit
+  </Card>
+</CardGroup>
+
+**What to Include:**
+- 📸 **Photos**: Multiple angles, especially the internals
+- ⚙️ **Specifications**: Board type, battery size, any modifications
+- 💡 **Modifications**: Any changes you made to design or code
+- 📝 **Build Notes**: Challenges you faced and how you solved them
+- ⏱️ **Build Time**: How long the build took
+- 💰 **Cost**: Total cost including shipping
+- 🌍 **Location**: Where you sourced components (helps others)
+
+**Why Share?**
+- Inspire others to build their own
+- Show different build approaches
+- Help troubleshoot common issues
+- Build community and recognition
+- Contribute to project portfolio
+
+---
+
+## Feature Requests
+
+**Have an idea for a new feature?**
+
+<Steps>
+  <Step title="Discuss in Discord first">
+    Get community feedback on your idea before formal proposal
+  </Step>
+  
+  <Step title="Search existing requests">
+    Check GitHub Issues to see if it's already been requested
+  </Step>
+  
+  <Step title="Create detailed request">
+    Open a GitHub Issue with:
+    - Clear description of the feature
+    - Use cases and benefits
+    - Potential implementation approach
+    - Any trade-offs or concerns
+  </Step>
+  
+  <Step title="Engage with discussion">
+    Participate in community discussion about your feature
+  </Step>
+  
+  <Step title="Consider implementing it yourself">
+    If you have the skills, pull requests are very welcome!
+  </Step>
+</Steps>
+
+**Popular Feature Requests:**
+- ✈️ Over-the-air (OTA) firmware updates
+- 📱 Native mobile app
+- 🍺 Brewfather integration
+- 🎨 Customizable display themes
+- 📊 Shot logging and history
+- 🔔 Target weight alerts
+- 🌡️ Temperature sensor integration
+- ⚖️ Multi-scale support
+
+<Note>
+  Feature requests are prioritized based on:
+  - Community interest (upvotes, comments)
+  - Alignment with project goals
+  - Implementation complexity
+  - Maintainer bandwidth
+  
+  The best way to get a feature implemented is to code it yourself and submit a PR!
+</Note>
+
+---
+
+## Reporting Bugs
+
+**Found a bug? Help us fix it!**
+
+<Steps>
+  <Step title="Verify it's a bug">
+    - Try reproducing on latest firmware
+    - Check if it happens consistently
+    - Verify your hardware connections
+    - Search if it's already reported
+  </Step>
+  
+  <Step title="Gather information">
+    - Firmware version (from serial monitor)
+    - Board type (SuperMini or XIAO)
+    - Serial monitor logs showing the bug
+    - Steps to reproduce
+    - Photos of hardware (if relevant)
+  </Step>
+  
+  <Step title="Report on GitHub">
+    Create a detailed bug report using the issue template
+  </Step>
+  
+  <Step title="Or ask in Discord first">
+    If you're unsure it's a bug, ask in Discord for confirmation
+  </Step>
+</Steps>
+
+**Good Bug Report Example:**
+
+```markdown
+**Bug Description:**
+Scale readings freeze when WiFi is toggled off
+
+**To Reproduce:**
+1. Power on scale with WiFi enabled
+2. Connect to web interface
+3. Toggle WiFi off via web interface
+4. Weight display stops updating
+
+**Expected Behavior:**
+Scale should continue reading weight after WiFi is disabled
+
+**Environment:**
+- Firmware: v1.2.3
+- Board: ESP32-S3 SuperMini
+- Load Cell: 500g I-shaped
+
+**Serial Monitor Output:**
+[Include relevant logs]
+
+**Additional Context:**
+Display still updates timer and flow rate, only weight is frozen
+```
+
+---
+
+## Community Resources
+
+### Component Sourcing
+
+**Community-Maintained Lists:**
+- Recommended suppliers by region (Discord pins)
+- Known-good component part numbers
+- Bulk buy opportunities
+- 3D printing services if you don't have a printer
+
+**Quality Tips:**
+- XIAO ESP32S3 boards have better quality control
+- Some SuperMini boards have WiFi issues (fixable)
+- Generic HX711 modules work fine
+- SSD1306 displays are commodity parts
+- Load cell quality varies significantly
+
+---
+
+### Build Services
+
+**Can't build it yourself?**
+
+While WeighMyBru² is designed as a DIY project, some community members offer build assistance:
+
+- **Group Buys**: Organized bulk component purchases
+- **Build Help**: Experienced builders helping via video chat
+- **Build Services**: Some members offer to build for cost of materials + time
+- **PCB Services**: Custom PCB designs from community members
+
+<Warning>
+  WeighMyBru² is licensed CC BY-NC-SA 4.0, which prohibits commercial sales. Any paid services must be for labor/time only, not commercial product sales.
+</Warning>
+
+Check Discord for current offers and availability.
+
+---
+
+## Project Roadmap
+
+**Upcoming Features & Improvements:**
+
+<AccordionGroup>
+  <Accordion title="Short Term (Next Release)">
+    - Bug fixes from community reports
+    - Power optimization improvements
+    - Web interface enhancements
+    - Documentation updates
+    - Additional BLE protocol support
+  </Accordion>
+  
+  <Accordion title="Medium Term (Next Few Months)">
+    - Over-the-air (OTA) update capability
+    - Shot logging and history
+    - Customizable display options
+    - Additional app integrations
+    - Custom PCB design
+    - Improved calibration workflow
+  </Accordion>
+  
+  <Accordion title="Long Term (Community-Driven)">
+    - Native mobile app
+    - Multiple scale profiles
+    - Temperature sensor integration
+    - Pressure sensor support (for espresso machines)
+    - Cloud sync and analytics
+    - Advanced automation features
+  </Accordion>
+  
+  <Accordion title="Community Wishlist">
+    Features requested by users (vote in Discord!):
+    - Brewfather integration
+    - Target weight alerts/timers
+    - Ratio calculator
+    - Alternative display types (e.g., TFT color screens)
+    - External sensor inputs
+    - MQTT support for home automation
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  Roadmap is flexible and driven by community needs and contributions. Want to see something sooner? Implement it and submit a PR!
+</Note>
+
+---
+
+## Support the Project
+
+**WeighMyBru² is free and open source, but you can support the project:**
+
+<CardGroup cols={2}>
+  <Card title="Contribute Code" icon="code-branch">
+    The best way to support is by contributing improvements
+  </Card>
+  <Card title="Help Others" icon="handshake-angle">
+    Answer questions in Discord and help new builders
+  </Card>
+  <Card title="Share Your Build" icon="share-nodes">
+    Show off your scale and spread the word
+  </Card>
+  <Card title="Report Bugs" icon="bug">
+    Help improve stability by reporting issues
+  </Card>
+</CardGroup>
+
+**Non-Technical Support:**
+- ⭐ Star the GitHub repository
+- 📱 Share on social media
+- 📝 Write blog posts or guides
+- 📹 Create video tutorials
+- 🌍 Help with translations
+- 💬 Be active in the community
+
+**Future Funding:**
+The project may explore options like:
+- Patreon for ongoing development
+- Ko-fi for one-time donations
+- Sponsored features from commercial users
+- Merchandise (stickers, t-shirts, etc.)
+
+Check Discord and GitHub for any updates on funding options.
+
+---
+
+## Community Guidelines
+
+**Be Respectful:**
+- Treat everyone with respect and kindness
+- Remember that everyone was a beginner once
+- No harassment, discrimination, or hate speech
+- Keep discussions constructive and on-topic
+
+**Be Helpful:**
+- Share your knowledge and experience
+- Answer questions when you can
+- Provide detailed responses, not just quick links
+- Follow up on issues you reported
+
+**Be Patient:**
+- Maintainers are volunteers with day jobs
+- Community members help in their free time
+- Complex issues take time to diagnose
+- Features take time to implement properly
+
+**Be Honest:**
+- Don't claim others' work as your own
+- Provide proper attribution for modifications
+- Report problems honestly, not just successes
+- Respect the non-commercial license
+
+**Be Open:**
+- Share your modifications and improvements
+- Document your solutions for others
+- Accept constructive criticism
+- Be open to different approaches
+
+---
+
+## Contact Information
+
+<CardGroup cols={2}>
+  <Card title="Discord" icon="discord" href="https://discord.gg/HYp4TSEjSf">
+    **Primary**: Real-time chat and support
+  </Card>
+  <Card title="GitHub" icon="github" href="https://github.com/031devstudios/WeighMyBru">
+    **Code**: Issues, PRs, and releases
+  </Card>
+  <Card title="Website" icon="globe" href="https://weighmybru.com">
+    **Docs**: Guides, API reference, downloads
+  </Card>
+  <Card title="Email" icon="envelope">
+    **Private**: Contact maintainer for licensing questions
+  </Card>
+</CardGroup>
+
+**Project Maintainer:**
+- GitHub: [@031devstudios](https://github.com/031devstudios)
+- Discord: Active in the server
+
+**For Commercial Licensing Inquiries:**
+Contact the project maintainer directly via GitHub or Discord for commercial use permissions.
+
+---
+
+## Thank You!
+
+**WeighMyBru² exists because of contributors like you.**
+
+Whether you're:
+- Building your first scale
+- Helping someone troubleshoot
+- Contributing code
+- Sharing your experience
+- Reporting bugs
+- Suggesting features
+
+**You're part of making this project better!**
+
+<Note>
+  The best community is one where everyone contributes what they can and helps each other succeed. Welcome to WeighMyBru²!
+</Note>
+
+---
+
+## Quick Links
+
+<CardGroup cols={3}>
+  <Card title="Troubleshooting" icon="wrench" href="/support/troubleshooting">
+    Fix common issues
+  </Card>
+  <Card title="FAQ" icon="circle-question" href="/support/faq">
+    Frequently asked questions
+  </Card>
+  <Card title="Discord" icon="discord" href="https://discord.gg/HYp4TSEjSf">
+    Join the community
+  </Card>
+  <Card title="GitHub" icon="github" href="https://github.com/031devstudios/WeighMyBru">
+    View source code
+  </Card>
+  <Card title="Documentation" icon="book" href="/introduction">
+    Browse all docs
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Developer API docs
+  </Card>
+</CardGroup>

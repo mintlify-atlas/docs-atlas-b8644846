@@ -1,0 +1,362 @@
+---
+title: Assembly Guide
+description: Step-by-step hardware assembly instructions for WeighMyBru²
+---
+
+## Overview
+
+This guide walks you through the complete hardware assembly process. Take your time and double-check all connections before powering on.
+
+<Warning>
+  **Before starting**: Ensure all 3D printed parts are complete with heat set inserts installed, and you have all components from the [Bill of Materials](/build/bill-of-materials).
+</Warning>
+
+## Tools Required
+
+<CardGroup cols={2}>
+  <Card title="Essential Tools" icon="wrench">
+    - Soldering iron and solder
+    - Small Phillips screwdriver
+    - Wire strippers
+    - Flush cutters
+    - Helping hands/PCB holder
+  </Card>
+  <Card title="Optional but Helpful" icon="toolbox">
+    - Multimeter (for testing connections)
+    - Heat shrink tubing
+    - Tweezers
+    - Magnifying glass
+    - Label maker for wires
+  </Card>
+</CardGroup>
+
+## GPIO Pin Configuration
+
+Refer to these pin assignments during assembly (from `BoardConfig.h`):
+
+```c
+// Pin definitions (same for ESP32-S3 Supermini and XIAO ESP32S3)
+#define HX711_DATA_PIN      5   // GPIO5 - HX711 Data pin
+#define HX711_CLOCK_PIN     6   // GPIO6 - HX711 Clock pin  
+#define TOUCH_TARE_PIN      4   // GPIO4 - Touch sensor for tare
+#define TOUCH_SLEEP_PIN     3   // GPIO3 - Touch sensor for sleep
+#define BATTERY_PIN         7   // GPIO7 - Battery voltage monitoring
+#define I2C_SDA_PIN         8   // GPIO8 - I2C Data for OLED
+#define I2C_SCL_PIN         9   // GPIO9 - I2C Clock for OLED
+```
+
+<Note>
+  Both supported boards (ESP32-S3 Supermini and XIAO ESP32S3) use identical pin assignments.
+</Note>
+
+## Assembly Steps
+
+### Step 1: Prepare Components
+
+<Steps>
+  <Step title="Inspect 3D Printed Parts">
+    - Verify heat set inserts are properly installed in bottom enclosure
+    - Test fit all clamps
+    - Remove any support material or stringing
+  </Step>
+  
+  <Step title="Organize Electronic Components">
+    Lay out all components:
+    - ESP32-S3 board
+    - HX711 module
+    - OLED display
+    - Load cell
+    - Touch sensors (2x)
+    - Battery with JST connector
+    - Slide switch
+    - Resistors (2x 100K ohm)
+  </Step>
+  
+  <Step title="Prepare Wire">
+    Cut hookup wire to appropriate lengths:
+    - HX711 to ESP32: ~5cm pieces
+    - Touch sensors to ESP32: ~8cm pieces  
+    - OLED to ESP32: ~6cm pieces
+    - Battery circuit: ~10cm pieces
+    
+    Use different colors to identify connections (e.g., red for power, black for ground).
+  </Step>
+</Steps>
+
+### Step 2: Solder Battery Circuit
+
+<Warning>
+  **Battery safety**: Always connect the battery as the last step. Double-check polarity before connecting.
+</Warning>
+
+<Steps>
+  <Step title="Create Voltage Divider">
+    The ESP32 monitors battery voltage through GPIO7 using a voltage divider:
+    - Solder two 100K ohm resistors in series
+    - Connect battery positive → resistor 1 → resistor 2 → GND
+    - Tap between resistors for GPIO7 connection
+    - This divides battery voltage (4.2V max) to safe level for ADC (3.3V max)
+  </Step>
+  
+  <Step title="Wire the Slide Switch">
+    - Solder battery positive wire to switch center pin
+    - Solder output wire from switch to ESP32 5V/BAT pin
+    - Solder battery ground to ESP32 GND
+    - Test switch continuity with multimeter
+  </Step>
+  
+  <Step title="Add JST Connector">
+    - Solder JST-PH 2.0 male connector to battery wires
+    - **Verify polarity**: Red = positive, Black = negative
+    - Use heat shrink tubing to insulate connections
+  </Step>
+</Steps>
+
+### Step 3: Wire the HX711 Load Cell Amplifier
+
+<Steps>
+  <Step title="Connect Load Cell to HX711">
+    Load cells typically have 4 wires (colors may vary):
+    - Red → E+ (Excitation positive)
+    - Black → E- (Excitation negative)  
+    - White → A- (Signal negative)
+    - Green → A+ (Signal positive)
+    
+    Consult your load cell datasheet if colors differ.
+  </Step>
+  
+  <Step title="Wire HX711 to ESP32">
+    Solder wires from HX711 to ESP32:
+    ```
+    HX711 VCC  → ESP32 3.3V
+    HX711 GND  → ESP32 GND
+    HX711 DT   → ESP32 GPIO5 (HX711_DATA_PIN)
+    HX711 SCK  → ESP32 GPIO6 (HX711_CLOCK_PIN)
+    ```
+  </Step>
+  
+  <Step title="Add M2 Washers">
+    Place the 4x printed M2 washers between the HX711 module and the enclosure for proper spacing.
+  </Step>
+</Steps>
+
+### Step 4: Wire the OLED Display
+
+<Steps>
+  <Step title="Identify Display Pins">
+    Most SSD1306 OLED displays have 4 pins:
+    - VCC (or VDD) - Power
+    - GND - Ground
+    - SCL - I2C Clock
+    - SDA - I2C Data
+  </Step>
+  
+  <Step title="Connect to ESP32">
+    Solder wires from OLED to ESP32:
+    ```
+    OLED VCC → ESP32 3.3V
+    OLED GND → ESP32 GND
+    OLED SCL → ESP32 GPIO9 (I2C_SCL_PIN)
+    OLED SDA → ESP32 GPIO8 (I2C_SDA_PIN)
+    ```
+  </Step>
+</Steps>
+
+### Step 5: Install Touch Sensors
+
+<Steps>
+  <Step title="Prepare Touch Pads">
+    Capacitive touch sensors typically have 3 pins:
+    - VCC - Power (3.3V)
+    - GND - Ground
+    - I/O - Signal output
+  </Step>
+  
+  <Step title="Wire Tare Touch Sensor">
+    ```
+    Touch VCC → ESP32 3.3V
+    Touch GND → ESP32 GND  
+    Touch I/O → ESP32 GPIO4 (TOUCH_TARE_PIN)
+    ```
+  </Step>
+  
+  <Step title="Wire Sleep Touch Sensor">
+    ```
+    Touch VCC → ESP32 3.3V
+    Touch GND → ESP32 GND
+    Touch I/O → ESP32 GPIO3 (TOUCH_SLEEP_PIN)
+    ```
+  </Step>
+</Steps>
+
+### Step 6: Mount Load Cell
+
+<Steps>
+  <Step title="Position Load Cell">
+    The I-shaped load cell mounts in the bottom enclosure:
+    - One end is fixed to the enclosure base
+    - Other end is floating (this is where weight is applied)
+    - Ensure proper orientation per the enclosure design
+  </Step>
+  
+  <Step title="Secure with Screws">
+    Use M1.7x4 self-tapping screws to attach the load cell to the mounting points in the bottom enclosure.
+  </Step>
+  
+  <Step title="Verify Movement">
+    The load cell should flex slightly when pressure is applied to the floating end. Do not over-tighten screws.
+  </Step>
+</Steps>
+
+### Step 7: Install Electronics in Bottom Enclosure
+
+<Steps>
+  <Step title="Mount ESP32 Board">
+    - Place ESP32-S3 in the bottom enclosure
+    - Secure with the ESP32 Clamp (or XIAO Clamp if using XIAO board)
+    - Attach clamp with M1.7x4 self-tapping screws
+    - Ensure USB port is accessible
+  </Step>
+  
+  <Step title="Install HX711 Module">
+    - Position HX711 near the load cell
+    - Use M2 washers for spacing
+    - Secure with M1.7x4 screws
+    - Keep wires organized and away from load cell
+  </Step>
+  
+  <Step title="Mount OLED Display">
+    - Insert OLED into the top enclosure opening (test fit first)
+    - Secure from inside with the Screen Clamp
+    - Use M1.7x4 screws to attach clamp
+    - Verify display is flush and properly aligned
+  </Step>
+  
+  <Step title="Position Touch Sensors">
+    - Place capacitive touch pads in designated locations
+    - Use Touch Clamp if needed, or secure with double-sided tape
+    - Ensure sensors make contact with the top enclosure surface
+  </Step>
+</Steps>
+
+### Step 8: Battery Installation
+
+<Warning>
+  **Final step - be careful with polarity!**
+</Warning>
+
+<Steps>
+  <Step title="Secure Battery">
+    - Place 800mAh battery in the battery compartment
+    - Use double-sided tape to hold battery in place
+    - Ensure battery does not interfere with moving parts
+  </Step>
+  
+  <Step title="Route Wires">
+    - Route battery wires neatly to the switch and ESP32
+    - Avoid placing wires where they can be pinched
+    - Leave enough slack for enclosure assembly
+  </Step>
+  
+  <Step title="Connect Battery (Last!)">
+    - **Double-check polarity** one final time
+    - Plug JST connector into battery
+    - Turn switch OFF before first power-on
+  </Step>
+</Steps>
+
+### Step 9: Final Assembly
+
+<Steps>
+  <Step title="Test Before Closing">
+    Before sealing the enclosure:
+    - Turn on the switch
+    - Verify OLED displays startup screen
+    - Check that ESP32 LED indicates power
+    - Turn off and verify it powers down
+  </Step>
+  
+  <Step title="Attach Top Enclosure">
+    - Carefully align top and bottom enclosures
+    - Ensure no wires are pinched
+    - Thread 4x M3x12 button head screws into heat set inserts
+    - Tighten evenly in a cross pattern (don't over-tighten)
+  </Step>
+  
+  <Step title="Install Rubber Feet">
+    - Clean bottom surface with isopropyl alcohol
+    - Apply 4x self-adhesive rubber feet to corners
+    - Press firmly for 30 seconds each
+  </Step>
+</Steps>
+
+## Wiring Diagram Summary
+
+```
+ESP32-S3 Board:
+├─ GPIO5 (Data)      → HX711 DT
+├─ GPIO6 (Clock)     → HX711 SCK
+├─ GPIO4 (Touch)     → Tare Touch Sensor I/O
+├─ GPIO3 (Touch)     → Sleep Touch Sensor I/O
+├─ GPIO7 (ADC)       → Voltage Divider (Battery Monitor)
+├─ GPIO8 (SDA)       → OLED SDA
+├─ GPIO9 (SCL)       → OLED SCL
+├─ 3.3V              → HX711 VCC, OLED VCC, Touch Sensors VCC
+├─ GND               → All component grounds
+└─ 5V/BAT            → Battery via slide switch
+
+HX711:
+├─ E+/E-/A+/A-       → Load Cell (4 wires)
+└─ VCC/GND/DT/SCK    → ESP32
+
+Battery:
+├─ Positive          → Slide Switch → ESP32 5V/BAT
+├─ Positive          → Voltage Divider → GPIO7
+└─ Negative          → ESP32 GND
+```
+
+## Testing
+
+### Power-On Test
+
+<Steps>
+  <Step title="First Power-On">
+    - Flip the slide switch to ON
+    - OLED should light up within 2-3 seconds
+    - Display shows WeighMyBru² logo or startup message
+  </Step>
+  
+  <Step title="Test Touch Sensors">
+    - Touch the tare sensor area → should register touch
+    - Touch the sleep sensor area → should register touch
+    - If not working, check GPIO connections
+  </Step>
+  
+  <Step title="Test Load Cell">
+    - Place a known weight on the scale
+    - Display should show a reading (may not be accurate yet)
+    - If showing 0 or error, check HX711 wiring
+  </Step>
+</Steps>
+
+### Troubleshooting
+
+| Issue | Possible Cause | Solution |
+|-------|---------------|----------|
+| **No power** | Switch off, battery dead, wiring issue | Check switch position, charge battery, verify connections |
+| **Display not working** | I2C wiring, wrong pins | Verify GPIO8/9 connections, check solder joints |
+| **Load cell reading 0** | HX711 wiring, load cell not connected | Check HX711 GPIO5/6, verify load cell 4-wire connection |
+| **Touch sensors not responding** | GPIO wiring, sensor placement | Verify GPIO3/4 connections, ensure sensor contacts surface |
+| **Unstable readings** | Loose wires, poor solder joints | Re-solder connections, secure wire routing |
+
+## Next Steps
+
+With hardware assembly complete, you're ready to flash the firmware:
+
+<Card title="Flash Firmware" icon="microchip" href="/build/flashing-firmware">
+  Install WeighMyBru² software on your ESP32
+</Card>
+
+<Note>
+  After flashing firmware, you'll need to calibrate the scale using the web interface. See the [Calibration Guide](/guide/calibration) for instructions.
+</Note>

@@ -1,0 +1,460 @@
+---
+title: Display & Touch Controls
+description: Using the OLED display and capacitive touch sensors
+---
+
+The WeighMyBru scale features a 128x32 pixel OLED display and two capacitive touch sensors for physical interaction. This guide covers all display modes, touch controls, and visual indicators.
+
+## OLED Display Overview
+
+**Hardware:**
+- **Display**: SSD1306 OLED, 128×32 pixels, I2C interface
+- **Connection**: Custom SDA/SCL pins (configurable)
+- **Color**: Monochrome (white on black)
+- **Brightness**: Adjustable via contrast settings
+
+**Headless Mode:**
+If no display is detected, the scale operates in headless mode with full web interface functionality.
+
+## Main Display Mode
+
+The default display shows weight, timer, and flow rate:
+
+```
+┌──────────────────────────────────┐
+│ 45.2         2.1 T               │  ← Weight (left), Timer (right)
+│              1.8 F               │  ← Flow rate (right)
+└──────────────────────────────────┘
+```
+
+### Display Elements
+
+**Weight (Left, Large):**
+- **Format**: `XX.X` in size 3 font
+- **Position**: Left side of display
+- **Decimal**: Smaller size for better readability
+- **Deadband**: +/-0.1g to prevent flicker between 0.0 and -0.0
+
+**Timer (Top Right):**
+- **Format**: `SS.s T` (seconds.tenths + "T" label)
+- **Example**: `12.5 T` = 12.5 seconds
+- **Color**: White text
+- **Update**: Real-time, millisecond precision
+
+**Flow Rate (Bottom Right):**
+- **Format**: `X.X F` (g/s + "F" label)
+- **Example**: `2.1 F` = 2.1 g/s
+- **Calculation**: Weight change over time
+- **Deadband**: +/-0.1g/s to prevent flicker
+
+### Battery Indicator (Top Left)
+
+**Normal Display:**
+- Shows percentage: `85%`
+- Size 1 font, top-left corner
+
+**Critical Battery (below 10%):**
+- **Flashing display**: Alternates every 500ms
+- **Inverted colors**: Black text on white background
+- **Purpose**: Urgent low battery warning
+
+### Bluetooth Indicator (Top Right)
+
+**Display:**
+- Shows "BT" text
+- **Connected**: Rectangle border around "BT"
+- **Disconnected**: No border, just text
+
+## Status Page
+
+Hold the **tare touch sensor for 500ms** to display the status page:
+
+```
+┌──────────────────────────────────┐
+│ 85%    [HX711]  [BT]             │  ← Battery, Scale, Bluetooth
+│                                  │
+│ STA: 192.168.1.100               │  ← WiFi IP address
+└──────────────────────────────────┘
+```
+
+**Status Icons:**
+- **HX711**: Scale sensor status (rectangle = connected)
+- **BT**: Bluetooth status (rectangle = connected)
+- **Battery %**: Current battery percentage
+
+**WiFi Information:**
+- **STA mode**: Shows `STA: <IP address>` when connected to WiFi
+- **AP mode**: Shows `AP: 192.168.4.1` when in access point mode
+- **WiFi OFF**: Shows `WiFi: OFF` when disabled for battery saving
+
+**Timeout:**
+The status page automatically returns to the main display after 5 seconds.
+
+## Touch Controls
+
+### Tare Touch Sensor
+
+**Location:** Primary touch sensor (typically GPIO 4)
+
+**Functions:**
+
+<Accordion title="Short Press (less than 500ms) - Tare Scale">
+**Action:** Quick tap and release
+
+**Result:**
+1. Display shows "Taring..." message
+2. Scale zeros the weight reading (1.5s delay)
+3. Timer resets to 0:00.000
+4. Flow rate averaging restarts
+5. Display shows "Scale Tared!" confirmation
+6. Returns to main display after 1 second
+
+**Use case:** Preparing for a new brew after placing cup/portafilter
+</Accordion>
+
+<Accordion title="Medium Press (500ms-5s) - Status Page">
+**Action:** Hold for half a second
+
+**Result:**
+- Toggles status page display
+- Shows battery, connectivity, and IP address
+- Auto-returns to main display after 5 seconds
+- Press again to return immediately
+
+**Use case:** Checking WiFi connection or battery status
+</Accordion>
+
+<Accordion title="Long Press (5+ seconds) - WiFi Toggle">
+**Action:** Hold for 5 seconds
+
+**Result:**
+1. Display shows "Turning WiFi On" or "Turning WiFi Off"
+2. WiFi power state toggles
+3. Web interface becomes accessible/inaccessible
+
+**Use case:** Disabling WiFi to save battery during mobile use
+
+<Warning>
+When WiFi is disabled, you cannot access the web interface. Use this long press to re-enable.
+</Warning>
+</Accordion>
+
+### Sleep Touch Sensor
+
+**Location:** Secondary touch sensor (typically GPIO 3)
+
+**Functions:**
+
+<Accordion title="Short Press (less than 1s) - Timer Control">
+**Action:** Quick tap and release
+
+**Behavior:** Three-state cycle
+
+**State 1 - Stopped:**
+- Press → **Start timer**
+- Display updates in real-time
+- Flow rate averaging begins
+
+**State 2 - Running:**  
+- Press → **Pause timer**
+- Timer freezes at current value
+- Flow rate averaging pauses
+
+**State 3 - Paused:**
+- Press → **Reset timer**
+- Timer returns to 0:00.000
+- Returns to stopped state
+
+**Use case:** Manual timer control during brewing
+</Accordion>
+
+<Accordion title="Long Press (1+ second) - Sleep Mode">
+**Action:** Hold for 1 second
+
+**Result:**
+1. Display shows "Sleeping... Touch to cancel"
+2. 3-second countdown: "Sleep in 3...", "Sleep in 2...", "Sleep in 1..."
+3. Display shows "Touch To Wake Up"
+4. ESP32 enters deep sleep mode
+5. All systems powered down (except touch sensor)
+6. Wake up by touching either sensor
+
+**Cancellation:**
+- Touch sensor again during countdown
+- Display shows "Sleep Cancelled"
+- Returns to normal operation
+
+**Use case:** Saving battery when not in use
+
+<Note>
+Deep sleep mode uses less than 10microA current. The scale can remain in sleep for months on a single battery charge.
+</Note>
+</Accordion>
+
+## Display Messages
+
+### Startup Sequence
+
+<Steps>
+  <Step title="Initialization">
+    ```
+    WeighMyBru
+    Starting
+    ```
+    Displays for ~1 second while hardware initializes.
+  </Step>
+  
+  <Step title="Ready State">
+    ```
+    WeighMyBru
+    Ready
+    ```
+    Shown for 1 second before switching to main display.
+  </Step>
+</Steps>
+
+### Tare Sequence
+
+<Steps>
+  <Step title="Taring">
+    ```
+    Taring
+    ...
+    ```
+    Displayed immediately when tare is triggered.
+  </Step>
+  
+  <Step title="Tared">
+    ```
+    Scale
+    Tared!
+    ```
+    Shown for 1 second after tare completes.
+  </Step>
+</Steps>
+
+### Sleep Sequence
+
+<Steps>
+  <Step title="Sleep Initiated">
+    ```
+    Sleeping..
+    Touch to cancel
+    ```
+    Initial message with countdown option.
+  </Step>
+  
+  <Step title="Countdown">
+    ```
+    Sleep in
+    3...
+    ```
+    Counts down from 3 to 1.
+  </Step>
+  
+  <Step title="Sleep Cancelled">
+    ```
+    Sleep
+    Cancelled
+    ```
+    If touch sensor pressed during countdown.
+  </Step>
+  
+  <Step title="Going to Sleep">
+    ```
+    Touch To
+    Wake Up
+    ```
+    Final message before deep sleep.
+  </Step>
+</Steps>
+
+### Battery Warnings
+
+**Low Battery (less than 20%):**
+```
+Bat Low
+3.5V
+```
+Displayed for 2 seconds when battery drops below 20%.
+
+**Critical Battery (less than 10%):**
+- Flashing percentage indicator
+- Inverted display (white background, black text)
+- Continuous until charged
+
+### WiFi Status
+
+**WiFi Enabling:**
+```
+Turning
+WiFi On
+```
+
+**WiFi Disabling:**
+```
+Turning  
+WiFi Off
+```
+
+## Display Settings
+
+Configure display behavior via the web interface:
+
+### Decimal Places
+
+Access at `/settings.html` → Display Settings
+
+- **0 decimals**: `45g` (whole grams only)
+- **1 decimal**: `45.2g` (default, recommended)
+- **2 decimals**: `45.23g` (maximum precision)
+
+<Note>
+Changing decimal places affects both OLED display and web interface. The setting is cached for 5 minutes to reduce EEPROM reads.
+</Note>
+
+### Brightness Control
+
+**Not available in current firmware** - SSD1306 displays have limited brightness control. Contrast is fixed for optimal visibility.
+
+## Power Management
+
+### Display Sleep Behavior
+
+The OLED display does **not** automatically sleep. It remains on continuously to show real-time weight.
+
+**Reasons:**
+- Always-on weight display is essential for brewing
+- OLED power consumption is minimal (~20mA)
+- Deep sleep mode powers off entire system, not just display
+
+### Deep Sleep Mode
+
+Triggered by long-press on sleep touch sensor:
+
+**What Powers Down:**
+- ESP32 CPU and WiFi
+- OLED display
+- HX711 load cell amplifier
+- Bluetooth radio
+
+**What Stays Active:**
+- Touch sensor wake-up circuit
+- RTC timer (if configured)
+
+**Wake-up Sources:**
+- Touch sensor on GPIO 3 (sleep sensor)
+- Touch sensor on GPIO 4 (tare sensor)
+- External wake-up signal
+
+**Current Consumption:**
+- **Active**: ~150mA (WiFi on, display active)
+- **WiFi off**: ~80mA (display only)
+- **Deep sleep**: less than 10microA
+
+## Troubleshooting Display Issues
+
+### Display Not Working
+
+**Symptoms:** Blank screen, no display output
+
+**Solutions:**
+
+<Steps>
+  <Step title="Check I2C Connection">
+    Verify SDA and SCL connections:
+    - SDA to configured GPIO (e.g., GPIO 1)
+    - SCL to configured GPIO (e.g., GPIO 2)
+    - VCC to 3.3V
+    - GND to GND
+  </Step>
+  
+  <Step title="Check Serial Console">
+    Look for initialization messages:
+    ```
+    Display connected and initialized successfully
+    ```
+    
+    Or error messages:
+    ```
+    ERROR: No I2C device found at display address
+    Display will be disabled - running headless mode
+    ```
+  </Step>
+  
+  <Step title="Verify I2C Address">
+    Most SSD1306 displays use `0x3C`. Check your display documentation.
+  </Step>
+  
+  <Step title="Test Headless Mode">
+    Access web interface to verify scale functionality without display.
+  </Step>
+</Steps>
+
+### Touch Sensors Not Responding
+
+**Symptoms:** Buttons don't work, no response to touch
+
+**Solutions:**
+
+<Steps>
+  <Step title="Check Wiring">
+    Capacitive touch sensors require:
+    - Signal pin to GPIO 4 (tare) and GPIO 3 (sleep)
+    - VCC to 3.3V
+    - GND to GND
+  </Step>
+  
+  <Step title="Check Pull-down Resistors">
+    The firmware enables internal pull-down resistors:
+    ```cpp
+    pinMode(touchPin, INPUT_PULLDOWN);
+    ```
+    
+    This prevents false triggers when sensors are disconnected.
+  </Step>
+  
+  <Step title="Debug Touch State">
+    Serial console shows touch events:
+    ```
+    Touch started
+    Short press detected - tare
+    Touch ended
+    ```
+  </Step>
+  
+  <Step title="Verify Sensor Type">
+    WeighMyBru uses digital capacitive touch sensors (HIGH when touched), not analog ESP32 touch pins.
+  </Step>
+</Steps>
+
+### Display Flicker or Artifacts
+
+**Symptoms:** Screen flickers, shows corrupted text, random pixels
+
+**Causes:**
+- Loose I2C connections
+- Power supply noise
+- Electromagnetic interference
+- Faulty display
+
+**Solutions:**
+- Check and reseat I2C connections
+- Add capacitor (100µF) across display VCC/GND
+- Move display away from high-current components
+- Try different I2C pins if configurable
+
+### Weight Display Shows -0.0g
+
+**Symptoms:** Negative zero flickers with positive zero
+
+**This is normal!** The firmware includes a deadband:
+
+```cpp
+// From Display.cpp - Deadband logic
+if (weight >= -0.1 && weight <= 0.1) {
+    displayWeight = 0.0;  // Force to exactly 0.0
+}
+```
+
+If you see this, tare the scale or adjust filtering settings.

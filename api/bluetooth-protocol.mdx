@@ -1,0 +1,559 @@
+---
+title: 'Bluetooth Protocol'
+description: 'BLE service specifications and message formats for WeighMyBru²'
+icon: 'bluetooth'
+---
+
+## Overview
+
+WeighMyBru² implements **dual Bluetooth Low Energy (BLE) protocols** to support multiple brewing apps:
+
+1. **WeighMyBru Protocol** (20-byte format) - GaggiMate compatible
+2. **Bean Conqueror Protocol** (4-byte float format) - Bean Conqueror compatible
+
+Both protocols operate simultaneously over the same BLE connection, allowing compatibility with various coffee brewing applications.
+
+## Service UUID
+
+<CodeGroup>
+```plaintext Service UUID
+6E400001-B5A3-F393-E0A9-E50E24DCCA9E
+```
+</CodeGroup>
+
+The device advertises as **"WeighMyBru"** and can be discovered via standard BLE scanning.
+
+## Characteristics
+
+### GaggiMate Weight Characteristic
+
+<ParamField path="UUID" type="string">
+  `6E400002-B5A3-F393-E0A9-E50E24DCCA9E`
+</ParamField>
+
+<ParamField path="Properties" type="array">
+  READ, NOTIFY, INDICATE
+</ParamField>
+
+<ParamField path="Format" type="string">
+  20-byte WeighMyBru protocol with headers and checksum
+</ParamField>
+
+**Purpose**: Sends weight data to GaggiMate and other systems expecting the WeighMyBru protocol format.
+
+**Implementation**: See `src/BluetoothScale.cpp:300`
+
+### Bean Conqueror Weight Characteristic
+
+<ParamField path="UUID" type="string">
+  `6E400004-B5A3-F393-E0A9-E50E24DCCA9E`
+</ParamField>
+
+<ParamField path="Properties" type="array">
+  READ, NOTIFY, INDICATE
+</ParamField>
+
+<ParamField path="Format" type="string">
+  4-byte float32 (little-endian)
+</ParamField>
+
+**Purpose**: Sends simple float weight values to Bean Conqueror app.
+
+**Implementation**: See `src/BluetoothScale.cpp:276`
+
+### Command Characteristic
+
+<ParamField path="UUID" type="string">
+  `6E400003-B5A3-F393-E0A9-E50E24DCCA9E`
+</ParamField>
+
+<ParamField path="Properties" type="array">
+  WRITE, WRITE_NR (Write No Response), NOTIFY
+</ParamField>
+
+<ParamField path="Format" type="string">
+  5-byte command messages
+</ParamField>
+
+**Purpose**: Receives commands from both GaggiMate and Bean Conqueror (tare, timer control).
+
+**Implementation**: See `src/BluetoothScale.cpp:168`
+
+## WeighMyBru Protocol (GaggiMate)
+
+### Weight Message Format
+
+The WeighMyBru protocol uses a **20-byte message format** with the following structure:
+
+```
+[Product] [MsgType] [Rsvd] [Rsvd] [Rsvd] [Rsvd] [Sign] [W2] [W1] [W0] [Rsvd...] [Checksum]
+   0         1        2      3      4      5      6      7    8    9     10-18      19
+```
+
+<ResponseField name="Byte 0" type="uint8">
+  **Product Number**: `0x03` (WeighMyBru identifier)
+</ResponseField>
+
+<ResponseField name="Byte 1" type="uint8">
+  **Message Type**: `0x0B` for weight data
+</ResponseField>
+
+<ResponseField name="Bytes 2-5" type="uint8[4]">
+  **Reserved**: `0x00` (future use)
+</ResponseField>
+
+<ResponseField name="Byte 6" type="uint8">
+  **Sign**: `43` (0x2B, '+') for positive, `45` (0x2D, '-') for negative
+</ResponseField>
+
+<ResponseField name="Bytes 7-9" type="uint8[3]">
+  **Weight Data**: 3-byte big-endian integer (weight × 100 for 0.01g precision)
+</ResponseField>
+
+<ResponseField name="Bytes 10-18" type="uint8[9]">
+  **Reserved**: `0x00` (padding)
+</ResponseField>
+
+<ResponseField name="Byte 19" type="uint8">
+  **Checksum**: XOR of bytes 0-18
+</ResponseField>
+
+### Weight Data Encoding
+
+Weight is transmitted as an integer representing grams × 100:
+
+```cpp
+// Example: 45.23g
+int32_t weightInt = (int32_t)(45.23 * 100);  // 4523
+
+// Encode as 3-byte big-endian
+payload[7] = (weightInt >> 16) & 0xFF;  // High byte
+payload[8] = (weightInt >> 8) & 0xFF;   // Middle byte
+payload[9] = weightInt & 0xFF;          // Low byte
+```
+
+**Range**: -838,860.7g to +838,860.7g (24-bit signed)
+
+**Precision**: 0.01g
+
+### Checksum Calculation
+
+```cpp
+uint8_t calculateChecksum(const uint8_t* data, size_t length) {
+    uint8_t checksum = data[0];
+    for (size_t i = 1; i < length; i++) {
+        checksum ^= data[i];
+    }
+    return checksum;
+}
+```
+
+**Implementation**: See `src/BluetoothScale.cpp:384`
+
+### Example Weight Message
+
+**Weight**: 45.23g
+
+```
+Hex: 03 0B 00 00 00 00 2B 00 11 AB 00 00 00 00 00 00 00 00 00 8D
+```
+
+Breakdown:
+- `03` - Product ID (WeighMyBru)
+- `0B` - Message Type (Weight)
+- `00 00 00 00` - Reserved
+- `2B` - Sign ('+', 43 decimal)
+- `00 11 AB` - Weight data (4523 = 45.23g × 100)
+- `00...00` - Padding
+- `8D` - Checksum
+
+## Bean Conqueror Protocol
+
+### Weight Message Format
+
+Bean Conqueror expects a simple **4-byte float** in little-endian byte order:
+
+```cpp
+union {
+    float floatValue;  // Weight in grams
+    uint8_t bytes[4];  // Little-endian byte array
+} weightData;
+
+weightData.floatValue = 45.23f;
+// bytes[0] = LSB, bytes[3] = MSB
+weightChar->setValue(weightData.bytes, 4);
+```
+
+**Format**: IEEE 754 single-precision float (little-endian)
+
+**Range**: 0.0g to 5000.0g (load cell dependent)
+
+**Precision**: Full floating-point precision (~7 significant digits)
+
+**Implementation**: See `src/BluetoothScale.cpp:276`
+
+### Example Weight Value
+
+**Weight**: 45.23g
+
+```
+Hex (little-endian): 52 B8 34 42
+```
+
+Breakdown:
+- `52 B8 34 42` - IEEE 754 representation of 45.23 (little-endian)
+
+## Command Protocol
+
+Both GaggiMate and Bean Conqueror send commands using a **5-byte message format**:
+
+```
+[Product] [MsgType] [Command] [Trigger] [Reserved]
+   0         1         2         3          4
+```
+
+<ResponseField name="Byte 0" type="uint8">
+  **Product ID**: `0x03` (WeighMyBru) or `0x02` (GaggiMate)
+</ResponseField>
+
+<ResponseField name="Byte 1" type="uint8">
+  **Message Type**: `0x0A` for system commands
+</ResponseField>
+
+<ResponseField name="Byte 2" type="uint8">
+  **Command Code**: See command table below
+</ResponseField>
+
+<ResponseField name="Byte 3" type="uint8">
+  **Trigger**: `0x01` to execute command
+</ResponseField>
+
+<ResponseField name="Byte 4" type="uint8">
+  **Reserved**: `0x00` (future use)
+</ResponseField>
+
+### Command Codes
+
+<ParamField path="0x01" type="Tare">
+  Zero the scale
+</ParamField>
+
+<ParamField path="0x02" type="Timer Start">
+  Start the brewing timer
+</ParamField>
+
+<ParamField path="0x03" type="Timer Stop">
+  Stop the brewing timer
+</ParamField>
+
+<ParamField path="0x04" type="Timer Reset">
+  Reset timer to 0:00.000
+</ParamField>
+
+**Implementation**: See `src/BluetoothScale.cpp:409`
+
+### Tare Command
+
+**Send**:
+```
+Hex: 03 0A 01 01 00
+```
+
+**Confirmation** (via command characteristic):
+```
+Hex: 03 0A 01 01 00 [checksum]
+```
+
+**Implementation**: See `src/BluetoothScale.cpp:392`
+
+### Timer Commands
+
+<Tabs>
+  <Tab title="Start Timer">
+    **Send**:
+    ```
+    Hex: 03 0A 02 01 00
+    ```
+    
+    **Confirmation**:
+    ```
+    Hex: 03 0A 02 01 00 [checksum]
+    ```
+  </Tab>
+  
+  <Tab title="Stop Timer">
+    **Send**:
+    ```
+    Hex: 03 0A 03 01 00
+    ```
+    
+    **Confirmation**:
+    ```
+    Hex: 03 0A 03 01 00 [checksum]
+    ```
+  </Tab>
+  
+  <Tab title="Reset Timer">
+    **Send**:
+    ```
+    Hex: 03 0A 04 01 00
+    ```
+    
+    **Confirmation**:
+    ```
+    Hex: 03 0A 04 01 00 [checksum]
+    ```
+  </Tab>
+</Tabs>
+
+**Implementation**: See `src/BluetoothScale.cpp:403`
+
+## Connection Behavior
+
+### Advertising
+
+- **Device Name**: `WeighMyBru`
+- **Advertising Interval**: 7.5ms - 22.5ms (connection-friendly)
+- **Advertising Stops**: When a client connects
+- **Advertising Resumes**: 500ms after client disconnects
+
+**Implementation**: See `src/BluetoothScale.cpp:204`
+
+### Notifications
+
+<ParamField path="Weight Updates" type="50ms interval">
+  20 updates per second when client is connected
+</ParamField>
+
+<ParamField path="Heartbeat" type="2000ms interval">
+  System heartbeat message every 2 seconds
+</ParamField>
+
+**Implementation**: See `src/BluetoothScale.cpp:242`
+
+### Power Management
+
+- **TX Power**: 0dBm (moderate, balance of range and power consumption)
+- **Connection Interval**: Negotiated by client
+- **Latency**: Low latency mode for real-time weight updates
+
+**Implementation**: See `src/BluetoothScale.cpp:101`
+
+## Integration Examples
+
+### Web Bluetooth API (Bean Conqueror)
+
+```javascript
+const SERVICE_UUID = '6E400001-B5A3-F393-E0A9-E50E24DCCA9E';
+const WEIGHT_UUID = '6E400004-B5A3-F393-E0A9-E50E24DCCA9E';
+const COMMAND_UUID = '6E400003-B5A3-F393-E0A9-E50E24DCCA9E';
+
+// Connect to device
+const device = await navigator.bluetooth.requestDevice({
+  filters: [{ name: 'WeighMyBru' }],
+  optionalServices: [SERVICE_UUID]
+});
+
+const server = await device.gatt.connect();
+const service = await server.getPrimaryService(SERVICE_UUID);
+
+// Subscribe to weight notifications (Bean Conqueror format)
+const weightChar = await service.getCharacteristic(WEIGHT_UUID);
+await weightChar.startNotifications();
+
+weightChar.addEventListener('characteristicvaluechanged', (event) => {
+  const value = event.target.value;
+  const weight = value.getFloat32(0, true); // Little-endian
+  console.log(`Weight: ${weight.toFixed(2)}g`);
+});
+
+// Send tare command
+const commandChar = await service.getCharacteristic(COMMAND_UUID);
+const tareCommand = new Uint8Array([0x03, 0x0A, 0x01, 0x01, 0x00]);
+await commandChar.writeValue(tareCommand);
+
+// Start timer
+const startTimer = new Uint8Array([0x03, 0x0A, 0x02, 0x01, 0x00]);
+await commandChar.writeValue(startTimer);
+```
+
+### Web Bluetooth API (GaggiMate)
+
+```javascript
+const SERVICE_UUID = '6E400001-B5A3-F393-E0A9-E50E24DCCA9E';
+const GAGGIMATE_WEIGHT_UUID = '6E400002-B5A3-F393-E0A9-E50E24DCCA9E';
+const COMMAND_UUID = '6E400003-B5A3-F393-E0A9-E50E24DCCA9E';
+
+// Connect to device
+const device = await navigator.bluetooth.requestDevice({
+  filters: [{ name: 'WeighMyBru' }],
+  optionalServices: [SERVICE_UUID]
+});
+
+const server = await device.gatt.connect();
+const service = await server.getPrimaryService(SERVICE_UUID);
+
+// Subscribe to weight notifications (WeighMyBru protocol)
+const weightChar = await service.getCharacteristic(GAGGIMATE_WEIGHT_UUID);
+await weightChar.startNotifications();
+
+weightChar.addEventListener('characteristicvaluechanged', (event) => {
+  const value = event.target.value;
+  
+  // Parse WeighMyBru protocol (20 bytes)
+  const productNumber = value.getUint8(0);
+  const messageType = value.getUint8(1);
+  const sign = value.getUint8(6);
+  const weightBytes = [
+    value.getUint8(7),
+    value.getUint8(8),
+    value.getUint8(9)
+  ];
+  
+  // Decode weight (3-byte big-endian)
+  let weightInt = (weightBytes[0] << 16) | (weightBytes[1] << 8) | weightBytes[2];
+  let weight = weightInt / 100.0;
+  if (sign === 45) weight = -weight; // 45 = '-'
+  
+  console.log(`Weight: ${weight.toFixed(2)}g`);
+});
+
+// Send tare command (same as Bean Conqueror)
+const commandChar = await service.getCharacteristic(COMMAND_UUID);
+const tareCommand = new Uint8Array([0x03, 0x0A, 0x01, 0x01, 0x00]);
+await commandChar.writeValue(tareCommand);
+```
+
+### Arduino/ESP32 Client
+
+```cpp
+#include <NimBLEDevice.h>
+
+static BLEUUID serviceUUID("6E400001-B5A3-F393-E0A9-E50E24DCCA9E");
+static BLEUUID weightUUID("6E400004-B5A3-F393-E0A9-E50E24DCCA9E");
+static BLEUUID commandUUID("6E400003-B5A3-F393-E0A9-E50E24DCCA9E");
+
+// Notification callback
+void notifyCallback(BLERemoteCharacteristic* pChar, uint8_t* pData, size_t length, bool isNotify) {
+  if (length == 4) {
+    // Bean Conqueror format (4-byte float)
+    float weight;
+    memcpy(&weight, pData, 4);
+    Serial.printf("Weight: %.2fg\n", weight);
+  }
+}
+
+void setup() {
+  NimBLEDevice::init("");
+  
+  BLEScan* pScan = NimBLEDevice::getScan();
+  BLEScanResults results = pScan->start(5);
+  
+  // Find WeighMyBru device
+  for (int i = 0; i < results.getCount(); i++) {
+    BLEAdvertisedDevice device = results.getDevice(i);
+    if (device.getName() == "WeighMyBru") {
+      BLEClient* pClient = NimBLEDevice::createClient();
+      pClient->connect(&device);
+      
+      BLERemoteService* pService = pClient->getService(serviceUUID);
+      BLERemoteCharacteristic* pWeightChar = pService->getCharacteristic(weightUUID);
+      
+      // Subscribe to notifications
+      pWeightChar->registerForNotify(notifyCallback);
+      
+      // Send tare command
+      BLERemoteCharacteristic* pCommandChar = pService->getCharacteristic(commandUUID);
+      uint8_t tareCmd[] = {0x03, 0x0A, 0x01, 0x01, 0x00};
+      pCommandChar->writeValue(tareCmd, 5);
+      
+      break;
+    }
+  }
+}
+```
+
+## Compatibility
+
+### GaggiMate
+
+<Check>Fully compatible with WeighMyBru protocol</Check>
+
+- Uses characteristic `6E400002-...` (WeighMyBru format)
+- Supports tare and timer commands
+- 20Hz update rate (50ms interval)
+
+### Bean Conqueror
+
+<Check>Fully compatible with simple float protocol</Check>
+
+- Uses characteristic `6E400004-...` (4-byte float)
+- Supports tare and timer commands
+- Simple integration with mobile apps
+
+**Reference**: See `/home/daytona/workspace/source/docs/Bean_Conqueror_Integration_Details.md`
+
+## Troubleshooting
+
+### Device Not Found
+
+<Steps>
+  <Step title="Check Bluetooth is Enabled">
+    Verify WeighMyBru has completed boot and BLE initialization (check serial console for `"BLE initialized successfully"`)
+  </Step>
+  
+  <Step title="Check Advertising">
+    Device should advertise as "WeighMyBru" - use a BLE scanner app to verify
+  </Step>
+  
+  <Step title="Power Cycle Device">
+    Restart WeighMyBru to reset BLE stack
+  </Step>
+</Steps>
+
+### Connection Drops
+
+- **Low Signal**: RSSI below -80dBm - move closer to device
+- **Interference**: WiFi and BLE share 2.4GHz band - disable WiFi on scale for better BLE performance
+- **Memory Issues**: Check free heap in serial console (should be > 100KB)
+
+### Invalid Weight Readings
+
+- **Checksum Errors**: Verify checksum calculation matches implementation
+- **Byte Order**: Bean Conqueror uses little-endian; WeighMyBru protocol uses big-endian for weight bytes
+- **Scaling**: WeighMyBru protocol multiplies weight by 100
+
+## Technical Specifications
+
+<ParamField path="BLE Stack" type="string">
+  NimBLE 1.4.0+ (lightweight alternative to Bluedroid)
+</ParamField>
+
+<ParamField path="Update Rate" type="string">
+  20Hz (50ms interval) when connected
+</ParamField>
+
+<ParamField path="MTU Size" type="integer">
+  23 bytes (default), up to 512 bytes (negotiable)
+</ParamField>
+
+<ParamField path="Connection Interval" type="string">
+  Preferred: 7.5ms - 22.5ms
+</ParamField>
+
+<ParamField path="TX Power" type="string">
+  0dBm (configurable: -12dBm to +9dBm)
+</ParamField>
+
+<ParamField path="Max Connections" type="integer">
+  1 (single client at a time)
+</ParamField>
+
+## Source Code Reference
+
+- **BLE Header**: `include/BluetoothScale.h`
+- **BLE Implementation**: `src/BluetoothScale.cpp`
+- **Protocol Enums**: `include/BluetoothScale.h:10-20`
+- **Weight Notification**: `src/BluetoothScale.cpp:264`
+- **Command Processing**: `src/BluetoothScale.cpp:446`
+- **Initialization**: `src/main.cpp:69`

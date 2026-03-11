@@ -1,0 +1,707 @@
+---
+title: 'Configuration'
+description: 'Board configuration, build system, and firmware customization for WeighMyBru²'
+icon: 'sliders'
+---
+
+## Board Configuration
+
+WeighMyBru² supports multiple ESP32-S3 board variants with automatic pin mapping and feature detection.
+
+### Supported Boards
+
+<CardGroup cols={2}>
+  <Card title="ESP32-S3 SuperMini" icon="microchip">
+    **Flash**: 4MB  
+    **PSRAM**: Yes  
+    **Build Env**: `esp32s3-supermini`
+  </Card>
+  <Card title="XIAO ESP32S3" icon="microchip">
+    **Flash**: 8MB  
+    **PSRAM**: Yes  
+    **Build Env**: `esp32s3-xiao`
+  </Card>
+</CardGroup>
+
+### Pin Mappings
+
+**File**: `include/BoardConfig.h`
+
+<CodeGroup>
+```cpp BoardConfig.h
+// Pin definitions (identical for both boards)
+#define HX711_DATA_PIN      5   // GPIO5 - HX711 Data pin
+#define HX711_CLOCK_PIN     6   // GPIO6 - HX711 Clock pin  
+#define TOUCH_TARE_PIN      4   // GPIO4 - Touch sensor for tare (T0)
+#define TOUCH_SLEEP_PIN     3   // GPIO3 - Touch sensor for sleep
+#define BATTERY_PIN         7   // GPIO7 - Battery voltage (ADC1_CH6)
+#define I2C_SDA_PIN         8   // GPIO8 - I2C Data for display
+#define I2C_SCL_PIN         9   // GPIO9 - I2C Clock for display
+```
+</CodeGroup>
+
+**Reference**: See `include/BoardConfig.h:21-27`
+
+### Board Detection
+
+Boards are detected at compile time using build flags:
+
+<Tabs>
+  <Tab title="SuperMini">
+    ```cpp
+    #ifdef BOARD_SUPERMINI
+      #define BOARD_NAME "ESP32-S3-DevKitC-1 (SuperMini)"
+      #define FLASH_SIZE_MB 4
+    #endif
+    ```
+    
+    **Build Flag**: `-DBOARD_SUPERMINI`
+  </Tab>
+  
+  <Tab title="XIAO">
+    ```cpp
+    #ifdef BOARD_XIAO
+      #define BOARD_NAME "XIAO ESP32S3"
+      #define FLASH_SIZE_MB 8
+    #endif
+    ```
+    
+    **Build Flag**: `-DBOARD_XIAO`
+  </Tab>
+</Tabs>
+
+**Implementation**: See `include/BoardConfig.h:6-18`
+
+### Hardware Features
+
+```cpp
+// Common ESP32-S3 features (BoardConfig.h:41-46)
+#define HAS_WIFI            true
+#define HAS_BLUETOOTH       true
+#define HAS_PSRAM           true
+#define HAS_TOUCH_SENSOR    true
+#define ADC_RESOLUTION      12    // 12-bit ADC (0-4095)
+#define PWM_RESOLUTION      8     // 8-bit PWM (0-255)
+```
+
+## Version Management
+
+**File**: `include/Version.h`
+
+### Version Number
+
+```cpp
+// Manual version control (update for releases)
+#define WEIGHMYBRU_VERSION_MAJOR 2
+#define WEIGHMYBRU_VERSION_MINOR 2
+#define WEIGHMYBRU_VERSION_PATCH 0
+#define WEIGHMYBRU_VERSION_PRERELEASE  // "", "beta", "rc1", etc.
+```
+
+**Version String**: Automatically constructed as `MAJOR.MINOR.PATCH[-PRERELEASE]`
+
+Examples:
+- `2.2.0` (release)
+- `2.3.0-beta` (pre-release)
+
+**Implementation**: See `include/Version.h:5-28`
+
+### Build Information
+
+```cpp
+// Automatic build info (filled by build system)
+#ifndef WEIGHMYBRU_BUILD_NUMBER
+#define WEIGHMYBRU_BUILD_NUMBER 0
+#endif
+
+#ifndef WEIGHMYBRU_COMMIT_HASH
+#define WEIGHMYBRU_COMMIT_HASH "unknown"
+#endif
+
+// Full version string
+#define WEIGHMYBRU_FULL_VERSION \
+  WEIGHMYBRU_VERSION_STRING "+build." \
+  TOSTRING(WEIGHMYBRU_BUILD_NUMBER) "." \
+  WEIGHMYBRU_COMMIT_HASH
+
+#define WEIGHMYBRU_BUILD_DATE __DATE__
+#define WEIGHMYBRU_BUILD_TIME __TIME__
+```
+
+**Example Full Version**: `2.2.0+build.1.dev`
+
+**Implementation**: See `include/Version.h:11-32`
+
+### Accessing Version in Code
+
+```cpp
+// main.cpp:49-52
+Serial.printf("WeighMyBru² v%s\n", WEIGHMYBRU_VERSION_STRING);
+Serial.printf("Board: %s\n", WEIGHMYBRU_BOARD_NAME);
+Serial.printf("Build: %s %s\n", WEIGHMYBRU_BUILD_DATE, WEIGHMYBRU_BUILD_TIME);
+Serial.printf("Full Version: %s\n", WEIGHMYBRU_FULL_VERSION);
+```
+
+### Version API Endpoint
+
+```http
+GET /api/device/info
+```
+
+Returns:
+```json
+{
+  "version": "2.2.0",
+  "full_version": "2.2.0+build.1.dev",
+  "board": "ESP32-S3 Supermini",
+  "build_date": "Jan 15 2024",
+  "build_time": "14:32:15"
+}
+```
+
+## PlatformIO Configuration
+
+**File**: `platformio.ini`
+
+### Global Settings
+
+```ini
+[env]
+platform = espressif32@6.12.0
+framework = arduino
+monitor_speed = 115200
+board_build.filesystem = littlefs
+board_build.partitions = huge_app.csv
+upload_protocol = esptool
+upload_speed = 460800
+```
+
+**Implementation**: See `platformio.ini:12-19`
+
+### Build Flags
+
+```ini
+build_flags = 
+  -DARDUINO_USB_CDC_ON_BOOT=1
+  -Os                              # Optimize for size
+  -DCORE_DEBUG_LEVEL=0             # No debug output
+  -DWEIGHMYBRU_BUILD_NUMBER=1
+  -DWEIGHMYBRU_COMMIT_HASH=\"dev\"
+  -DCONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_80=1
+  -DCONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=80
+```
+
+<ParamField path="-DARDUINO_USB_CDC_ON_BOOT" type="flag">
+  Enable USB serial on boot (required for serial debugging)
+</ParamField>
+
+<ParamField path="-Os" type="flag">
+  Optimize for size (smaller firmware, slightly slower execution)
+</ParamField>
+
+<ParamField path="-DCORE_DEBUG_LEVEL" type="integer">
+  Debug verbosity: 0 (none), 1-5 (increasing verbosity)
+</ParamField>
+
+<ParamField path="-DCONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_80" type="flag">
+  Set default CPU frequency to 80MHz for power optimization
+</ParamField>
+
+**Implementation**: See `platformio.ini:22-29`
+
+### Library Dependencies
+
+```ini
+lib_deps = 
+  robtillaart/HX711@^0.6.0                      # Load cell driver
+  https://github.com/me-no-dev/ESPAsyncWebServer.git
+  https://github.com/me-no-dev/AsyncTCP.git
+  h2zero/NimBLE-Arduino@^1.4.0                  # Bluetooth LE
+  adafruit/Adafruit SSD1306@^2.5.7              # OLED display
+  adafruit/Adafruit GFX Library@^1.11.9         # Graphics library
+```
+
+**Implementation**: See `platformio.ini:30-36`
+
+### Board-Specific Environments
+
+<Tabs>
+  <Tab title="SuperMini">
+    ```ini
+    [env:esp32s3-supermini]
+    board = esp32-s3-devkitc-1
+    board_upload.flash_size = 4MB
+    upload_flags = 
+      --chip=esp32s3
+      --before=default_reset
+      --after=hard_reset
+    build_flags = 
+      ${env.build_flags}
+      -DBOARD_HAS_PSRAM
+      -DBOARD_SUPERMINI
+    ```
+    
+    **Build Command**:
+    ```bash
+    pio run -e esp32s3-supermini
+    ```
+  </Tab>
+  
+  <Tab title="XIAO">
+    ```ini
+    [env:esp32s3-xiao]
+    board = seeed_xiao_esp32s3
+    board_upload.flash_size = 8MB
+    upload_flags = 
+      --chip=esp32s3
+      --before=default_reset
+      --after=hard_reset
+    build_flags = 
+      ${env.build_flags}
+      -DBOARD_HAS_PSRAM
+      -DBOARD_XIAO
+    ```
+    
+    **Build Command**:
+    ```bash
+    pio run -e esp32s3-xiao
+    ```
+  </Tab>
+</Tabs>
+
+**Implementation**: See `platformio.ini:38-62`
+
+## Filtering Parameters
+
+### Default Values
+
+Adjusted automatically based on load cell calibration factor:
+
+**File**: `src/Scale.cpp:25-40`
+
+```cpp
+// Auto-adjust brewing threshold based on calibration factor
+if (calibrationFactor < 1000) {
+    brewingThreshold = 0.25f;  // 3kg load cell (1mV/V)
+} else if (calibrationFactor < 2500) {
+    brewingThreshold = 0.15f;  // Medium sensitivity
+} else {
+    brewingThreshold = 0.1f;   // 500g load cell (2mV/V)
+}
+```
+
+### Filter State Machine
+
+**File**: `include/Scale.h:57-61`
+
+```cpp
+enum FilterState {
+    STABLE,         // Using average filter - stable weight
+    BREWING,        // Using median filter - active brewing
+    TRANSITIONING   // Waiting for stability after brewing
+};
+```
+
+### Configurable Parameters
+
+<ParamField path="brewingThreshold" type="float" default="0.1-0.25">
+  Threshold in grams to switch from STABLE to BREWING filter. Auto-adjusted based on load cell sensitivity.
+</ParamField>
+
+<ParamField path="stabilityTimeout" type="unsigned long" default="2000">
+  Time in milliseconds to wait before switching from BREWING back to STABLE.
+</ParamField>
+
+<ParamField path="medianSamples" type="int" default="3">
+  Number of samples for median filter during brewing (rejects outliers).
+</ParamField>
+
+<ParamField path="averageSamples" type="int" default="2">
+  Number of samples for average filter when stable (faster response).
+</ParamField>
+
+**API Endpoints**:
+- `GET /api/filter-settings` - Read current values
+- `POST /api/filter-settings` - Update parameters
+- `GET /api/filter-debug` - Real-time filter state
+
+**Implementation**: See `include/Scale.h:66-70`
+
+## Calibration Storage
+
+Settings are persisted in ESP32 **NVS (Non-Volatile Storage)** using the Preferences API.
+
+### Scale Namespace
+
+```cpp
+Preferences preferences;
+preferences.begin("scale", false);
+
+// Save calibration factor
+preferences.putFloat("calib", calibrationFactor);
+
+// Load calibration factor
+float calibrationFactor = preferences.getFloat("calib", 4195.71);
+
+// Save filter settings
+preferences.putFloat("brew_thresh", brewingThreshold);
+preferences.putULong("stab_timeout", stabilityTimeout);
+preferences.putInt("med_samples", medianSamples);
+preferences.putInt("avg_samples", averageSamples);
+
+preferences.end();
+```
+
+**Implementation**: See `src/Scale.cpp:19-43`
+
+### WiFi Namespace
+
+```cpp
+preferences.begin("wifi", false);
+preferences.putString("ssid", ssid);
+preferences.putString("password", password);
+preferences.putBool("enabled", true);
+preferences.end();
+```
+
+### Display Namespace
+
+```cpp
+preferences.begin("display", false);
+preferences.putInt("decimals", 1);  // 0, 1, or 2 decimal places
+preferences.end();
+```
+
+**Implementation**: See `src/WebServer.cpp:27-54`
+
+### Battery Namespace
+
+```cpp
+preferences.begin("battery", false);
+preferences.putFloat("volt_offset", 0.05);  // Voltage calibration offset
+preferences.end();
+```
+
+### Factory Reset
+
+Clear all NVS storage:
+
+```http
+POST /api/reset-nvs
+Content-Type: application/x-www-form-urlencoded
+
+confirm=yes
+```
+
+Or via serial console:
+
+```cpp
+Preferences prefs;
+prefs.begin("scale", false);
+prefs.clear();
+prefs.end();
+// Repeat for "wifi", "display", "battery" namespaces
+```
+
+**Implementation**: See `src/WebServer.cpp:624-650`
+
+## Display Configuration
+
+### Brightness
+
+```cpp
+// main.cpp:94
+oledDisplay.setBrightness(128);  // 50% brightness (0-255)
+```
+
+<ParamField path="setBrightness()" type="uint8_t" default="128">
+  Display brightness: 0 (off) to 255 (maximum). Default is 128 (50%) for power optimization.
+</ParamField>
+
+### Decimal Precision
+
+Configurable via web interface or API:
+
+- **0 decimals**: `45g`
+- **1 decimal**: `45.2g`
+- **2 decimals**: `45.23g`
+
+**API**:
+```http
+POST /api/decimal-setting
+Content-Type: application/x-www-form-urlencoded
+
+decimals=1
+```
+
+## Power Management
+
+### CPU Frequency
+
+```cpp
+// main.cpp:44
+setCpuFrequencyMhz(80);  // Reduce from 240MHz to 80MHz
+Serial.printf("CPU frequency set to: %dMHz\n", getCpuFrequencyMhz());
+```
+
+<Note>
+  Running at 80MHz reduces power consumption by ~60% while maintaining sufficient performance for scale operations.
+</Note>
+
+### Update Rates
+
+**File**: `src/main.cpp:248-293`
+
+```cpp
+void loop() {
+  // Weight reading: 50ms (20Hz)
+  if (millis() - lastWeightUpdate >= 50) {
+    float weight = scale.getWeight();
+    flowRate.update(weight);
+    lastWeightUpdate = millis();
+  }
+  
+  // BLE updates: 100ms (10Hz)
+  if (millis() - lastBLEUpdate >= 100) {
+    bluetoothScale.update();
+    lastBLEUpdate = millis();
+  }
+  
+  // Display refresh: 100ms (10Hz)
+  if (millis() - lastDisplayUpdate >= 100) {
+    oledDisplay.update();
+    lastDisplayUpdate = millis();
+  }
+  
+  delay(10);  // 10ms loop delay for power efficiency
+}
+```
+
+### WiFi Power Management
+
+```cpp
+// main.cpp:136
+WiFi.setSleep(true);  // Enable WiFi modem sleep for battery optimization
+```
+
+### Deep Sleep
+
+Triggered by:
+- Low battery (< 3.2V)
+- Touch sensor hold (TOUCH_SLEEP_PIN)
+- Inactivity timeout (configurable)
+
+```cpp
+// main.cpp:192-209
+if (batteryVoltage < 3.2f && batteryVoltage > 0.1f) {
+  Serial.printf("Battery too low (%.2fV) - entering sleep\n", batteryVoltage);
+  oledDisplay.showBatteryLowMessage(batteryVoltage, 3000);
+  delay(3000);
+  esp_deep_sleep_start();
+}
+```
+
+**Wake-up Sources**:
+- `ESP_SLEEP_WAKEUP_EXT0`: Touch sensor (GPIO3)
+- `ESP_SLEEP_WAKEUP_TIMER`: Scheduled wake (if configured)
+
+## Build System
+
+**File**: `BUILD_AND_RELEASE.md`
+
+### Building Firmware
+
+<Steps>
+  <Step title="Install PlatformIO">
+    ```bash
+    pip install platformio
+    ```
+  </Step>
+  
+  <Step title="Build for SuperMini">
+    ```bash
+    pio run -e esp32s3-supermini
+    ```
+    
+    Output: `.pio/build/esp32s3-supermini/firmware.bin`
+  </Step>
+  
+  <Step title="Build for XIAO">
+    ```bash
+    pio run -e esp32s3-xiao
+    ```
+    
+    Output: `.pio/build/esp32s3-xiao/firmware.bin`
+  </Step>
+  
+  <Step title="Upload Firmware">
+    ```bash
+    pio run -e esp32s3-supermini -t upload
+    ```
+  </Step>
+  
+  <Step title="Upload Filesystem">
+    ```bash
+    pio run -e esp32s3-supermini -t uploadfs
+    ```
+    
+    Uploads web interface files (HTML, CSS, JS) to LittleFS
+  </Step>
+</Steps>
+
+### Build & Release Script
+
+**PowerShell** (Recommended):
+```powershell
+.\build-and-release.ps1 -Release
+```
+
+**Batch**:
+```cmd
+build-and-release.bat
+```
+
+**Workflow**:
+1. Reads version from `Version.h`
+2. Builds firmware for both boards
+3. Generates ESP32 Web Tools manifests
+4. Copies files to `website/releases/`
+5. Updates `releases/index.json`
+6. Optionally commits and pushes to GitHub
+7. Auto-deploys to Cloudflare Pages
+
+**Reference**: See `BUILD_AND_RELEASE.md`
+
+### Clean Build
+
+```bash
+# Clean all build artifacts
+pio run -t clean
+
+# Or use PowerShell script
+.\build-and-release.ps1 -Clean
+```
+
+### Partition Scheme
+
+**File**: `huge_app.csv` (referenced in `platformio.ini:17`)
+
+Default partition scheme:
+```
+# Name,   Type, SubType, Offset,  Size
+nvs,      data, nvs,     0x9000,  0x5000
+otadata,  data, ota,     0xe000,  0x2000
+app0,     app,  ota_0,   0x10000, 0x140000
+app1,     app,  ota_1,   0x150000,0x140000
+spiffs,   data, spiffs,  0x290000,0x160000
+```
+
+- **NVS**: 20KB for settings storage
+- **OTA**: Dual app partitions for firmware updates
+- **SPIFFS/LittleFS**: 1.4MB for web interface files
+
+## Custom Build Flags
+
+### Enable Debug Output
+
+```ini
+build_flags = 
+  ${env.build_flags}
+  -DCORE_DEBUG_LEVEL=5  # Maximum verbosity
+```
+
+### Custom CPU Frequency
+
+```ini
+build_flags = 
+  ${env.build_flags}
+  -DCONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=1
+  -DCONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=160
+```
+
+### Disable WiFi
+
+```cpp
+// main.cpp: Comment out WiFi initialization
+// setupWiFiForced();
+```
+
+### Custom Pin Mapping
+
+Edit `include/BoardConfig.h`:
+
+```cpp
+#define HX711_DATA_PIN      10  // Change to GPIO10
+#define HX711_CLOCK_PIN     11  // Change to GPIO11
+```
+
+<Warning>
+  Ensure pins support required functions (ADC, I2C, touch sensor). Refer to ESP32-S3 datasheet.
+</Warning>
+
+## OTA Updates
+
+Over-the-air firmware updates are supported via:
+
+1. **ESP32 Web Tools** (browser-based)
+2. **PlatformIO OTA**
+3. **Custom OTA implementation** (can be added)
+
+**Web Tools Manifest** (auto-generated by build script):
+```json
+{
+  "name": "WeighMyBru² SuperMini",
+  "version": "2.2.0",
+  "builds": [{
+    "chipFamily": "ESP32-S3",
+    "parts": [
+      {"path": "bootloader.bin", "offset": 4096},
+      {"path": "partitions.bin", "offset": 32768},
+      {"path": "firmware-supermini.bin", "offset": 65536}
+    ]
+  }]
+}
+```
+
+## Troubleshooting
+
+### Build Errors
+
+**Library not found**:
+```bash
+pio lib install
+```
+
+**Flash size mismatch**:
+```ini
+board_upload.flash_size = 4MB  # Verify correct size
+```
+
+### Upload Errors
+
+**No serial port detected**:
+- Install CH340/CP2102 drivers
+- Check USB cable (must support data, not power-only)
+- Press and hold BOOT button during upload
+
+**Upload timeout**:
+```ini
+upload_speed = 115200  # Reduce from 460800 if unstable
+```
+
+### Runtime Issues
+
+**Scale not responding**:
+- Check HX711 wiring (see `BoardConfig.h` for pins)
+- Verify load cell connections
+- Test with `src/Scale.cpp:46-95` initialization
+
+**WiFi connection failed**:
+- Check WiFi credentials in NVS
+- Verify 2.4GHz network (ESP32 doesn't support 5GHz)
+- Try factory reset: Hold touch pin during boot
+
+**Bluetooth not advertising**:
+- Check free heap (need > 50KB)
+- Disable WiFi to free memory
+- Power cycle device to reset BLE stack

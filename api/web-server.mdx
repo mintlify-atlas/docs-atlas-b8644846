@@ -1,0 +1,1051 @@
+---
+title: 'Web Server REST API'
+description: 'Complete HTTP endpoint reference for WeighMyBru² web server'
+icon: 'server'
+---
+
+## Base URL
+
+The web server runs on port **80** (HTTP) and is accessible via:
+
+- **mDNS**: `http://weighmybru.local`
+- **IP Address**: `http://<device-ip>` (check OLED display or serial console)
+
+<Note>
+  All endpoints return JSON (except where noted as `text/plain`). No authentication is required.
+</Note>
+
+## Weight & Brewing
+
+### Get Weight
+
+<CodeGroup>
+```http Standard
+GET /api/weight
+```
+
+```http Fast (Optimized)
+GET /api/weight-fast
+```
+
+```http Ultra-Fast (GaggiMate)
+GET /api/brew/weight
+```
+</CodeGroup>
+
+**Returns**: Plain text weight value in grams
+
+<ResponseField name="weight" type="float">
+  Current filtered weight reading (e.g., `45.23`)
+</ResponseField>
+
+**Response Examples**:
+
+<Tabs>
+  <Tab title="/api/weight">
+    ```
+    45.234
+    ```
+    Full precision (default)
+  </Tab>
+  <Tab title="/api/weight-fast">
+    ```
+    45.23
+    ```
+    2 decimal places for reduced latency
+  </Tab>
+  <Tab title="/api/brew/weight">
+    ```
+    45.2
+    ```
+    1 decimal place for ultra-fast brewing systems (GaggiMate-compatible)
+  </Tab>
+</Tabs>
+
+<Tip>
+  Use `/api/brew/weight` for real-time espresso machine integrations where latency matters.
+</Tip>
+
+### Get Brewing Status
+
+```http
+GET /api/brew/status
+```
+
+**Returns**: Minimal JSON for brewing applications
+
+<ResponseField name="w" type="float">
+  Weight in grams (1 decimal)
+</ResponseField>
+
+<ResponseField name="f" type="float">
+  Flow rate in g/s (1 decimal)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "w": 45.2,
+  "f": 2.1
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:233`
+
+### Get Dashboard Data
+
+```http
+GET /api/dashboard
+```
+
+**Returns**: Complete brewing metrics and system status
+
+<ResponseField name="weight" type="float">
+  Current weight (2 decimals)
+</ResponseField>
+
+<ResponseField name="flowrate" type="float">
+  Current flow rate in g/s
+</ResponseField>
+
+<ResponseField name="scale_connected" type="boolean">
+  Whether HX711 is responding
+</ResponseField>
+
+<ResponseField name="filter_state" type="string">
+  Current filter mode: `"STABLE"`, `"BREWING"`, or `"TRANSITIONING"`
+</ResponseField>
+
+<ResponseField name="mode" type="string">
+  Always `"UNIFIED"` (legacy field)
+</ResponseField>
+
+<ResponseField name="timer_running" type="boolean">
+  Whether brewing timer is active
+</ResponseField>
+
+<ResponseField name="timer_elapsed" type="integer">
+  Elapsed time in milliseconds
+</ResponseField>
+
+<ResponseField name="timer_display" type="string">
+  Formatted timer string (e.g., `"1:23.456"`)
+</ResponseField>
+
+<ResponseField name="timer_avg_flowrate" type="float | null">
+  Average flow rate during this brew, or `null` if not available
+</ResponseField>
+
+<ResponseField name="battery_voltage" type="float">
+  Battery voltage in volts (e.g., `4.15`)
+</ResponseField>
+
+<ResponseField name="battery_percentage" type="integer">
+  Battery percentage 0-100
+</ResponseField>
+
+<ResponseField name="battery_status" type="string">
+  Status: `"Excellent"`, `"Good"`, `"Fair"`, `"Low"`, or `"Critical"`
+</ResponseField>
+
+<ResponseField name="battery_segments" type="integer">
+  Visual battery bar segments (0-4)
+</ResponseField>
+
+<ResponseField name="battery_low" type="boolean">
+  Whether battery is below 20%
+</ResponseField>
+
+<ResponseField name="battery_critical" type="boolean">
+  Whether battery is below 3.2V
+</ResponseField>
+
+<ResponseField name="wifi_signal_strength" type="integer">
+  WiFi RSSI in dBm (e.g., `-45`)
+</ResponseField>
+
+<ResponseField name="wifi_signal_quality" type="string">
+  Quality: `"Excellent"`, `"Good"`, `"Fair"`, or `"Weak"`
+</ResponseField>
+
+<ResponseField name="bluetooth_connected" type="boolean">
+  Whether a BLE client is connected
+</ResponseField>
+
+<ResponseField name="bluetooth_signal_strength" type="integer">
+  Bluetooth RSSI in dBm
+</ResponseField>
+
+<ResponseField name="device_version" type="string">
+  Firmware version (e.g., `"2.2.0"`)
+</ResponseField>
+
+<ResponseField name="device_board" type="string">
+  Board name: `"ESP32-S3 Supermini"` or `"XIAO ESP32S3"`
+</ResponseField>
+
+<ResponseField name="device_build_date" type="string">
+  Build date (e.g., `"Jan 15 2024"`)
+</ResponseField>
+
+<ResponseField name="device_full_version" type="string">
+  Full version with build info (e.g., `"2.2.0+build.1.dev"`)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "weight": 45.23,
+  "flowrate": 2.15,
+  "scale_connected": true,
+  "filter_state": "BREWING",
+  "mode": "UNIFIED",
+  "timer_running": true,
+  "timer_elapsed": 83456,
+  "timer_display": "1:23.456",
+  "timer_avg_flowrate": 2.08,
+  "battery_voltage": 4.15,
+  "battery_percentage": 85,
+  "battery_status": "Good",
+  "battery_segments": 4,
+  "battery_low": false,
+  "battery_critical": false,
+  "wifi_signal_strength": -45,
+  "wifi_signal_quality": "Excellent",
+  "bluetooth_connected": true,
+  "bluetooth_signal_strength": -55,
+  "device_version": "2.2.0",
+  "device_board": "ESP32-S3 Supermini",
+  "device_build_date": "Jan 15 2024",
+  "device_full_version": "2.2.0+build.1.dev"
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:141`
+
+### Get Flow Rate
+
+```http
+GET /api/flowrate
+```
+
+**Returns**: Plain text flow rate in g/s (1 decimal)
+
+**Example**: `2.1`
+
+## Scale Operations
+
+### Tare Scale
+
+```http
+POST /api/tare
+```
+
+Zeros the scale and resets the timer + flow rate averaging.
+
+**Returns**: `200 OK`
+```
+Scale tared! Timer and flow rate reset for fresh brew.
+```
+
+<Warning>
+  Taring resets the timer to prepare for a fresh brew. If you want to tare without resetting the timer, this must be implemented in firmware.
+</Warning>
+
+**Implementation**: See `src/WebServer.cpp:331`
+
+### Get Scale Status
+
+```http
+GET /api/scale/status
+```
+
+**Returns**: JSON with HX711 connection status
+
+<ResponseField name="connected" type="boolean">
+  Whether HX711 is responding
+</ResponseField>
+
+<ResponseField name="weight" type="float">
+  Current weight reading
+</ResponseField>
+
+<ResponseField name="raw_value" type="integer">
+  Raw 24-bit ADC value from HX711
+</ResponseField>
+
+<ResponseField name="calibration_factor" type="float">
+  Current calibration factor (6 decimals)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "connected": true,
+  "weight": 45.23,
+  "raw_value": 189742,
+  "calibration_factor": 4195.712891
+}
+```
+
+## Calibration
+
+### Get Calibration Factor
+
+```http
+GET /api/calibrationfactor
+```
+
+**Returns**: Plain text calibration factor (6 decimals)
+
+**Example**: `4195.712891`
+
+### Set Calibration Factor
+
+```http
+POST /api/set-calibrationfactor
+```
+
+<ParamField body="calibrationfactor" type="float" required>
+  New calibration factor to apply
+</ParamField>
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/set-calibrationfactor" \
+  -d "calibrationfactor=4200.5"
+```
+
+**Returns**: `200 OK`
+```
+Calibration factor updated to 4200.5
+```
+
+### Calibrate with Known Weight
+
+```http
+POST /api/calibrate
+```
+
+<ParamField body="knownWeight" type="float" required>
+  Known weight in grams (e.g., 100g calibration weight)
+</ParamField>
+
+**Process**:
+1. Remove all weight from scale
+2. Tare the scale
+3. Place known weight on scale (e.g., 100g)
+4. Send calibration request
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/calibrate" \
+  -d "knownWeight=100"
+```
+
+**Returns**: `200 OK`
+```
+Scale calibrated! New factor: 4195.712891
+```
+
+**Implementation**: See `src/WebServer.cpp:355`
+
+## Timer Control
+
+### Start Timer
+
+```http
+POST /api/timer/start
+```
+
+**Returns**: `200 OK` - `"Timer started"`
+
+### Stop Timer
+
+```http
+POST /api/timer/stop
+```
+
+**Returns**: `200 OK` - `"Timer stopped"`
+
+### Reset Timer
+
+```http
+POST /api/timer/reset
+```
+
+**Returns**: `200 OK` - `"Timer reset"`
+
+**Implementation**: See `src/WebServer.cpp:201-214`
+
+## Battery Monitoring
+
+### Get Battery Status
+
+```http
+GET /api/battery
+```
+
+<ResponseField name="voltage" type="float">
+  Battery voltage in volts (3 decimals)
+</ResponseField>
+
+<ResponseField name="percentage" type="integer">
+  Battery percentage 0-100
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Status: `"Excellent"`, `"Good"`, `"Fair"`, `"Low"`, or `"Critical"`
+</ResponseField>
+
+<ResponseField name="segments" type="integer">
+  Visual battery bar segments (0-4)
+</ResponseField>
+
+<ResponseField name="low_battery" type="boolean">
+  Whether battery is below 20%
+</ResponseField>
+
+<ResponseField name="critical_battery" type="boolean">
+  Whether battery is below 3.2V (shutdown threshold)
+</ResponseField>
+
+<ResponseField name="charging" type="boolean">
+  Whether battery is currently charging (if detection supported)
+</ResponseField>
+
+<ResponseField name="calibration_offset" type="float">
+  Voltage calibration offset applied (3 decimals)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "voltage": 4.150,
+  "percentage": 85,
+  "status": "Good",
+  "segments": 4,
+  "low_battery": false,
+  "critical_battery": false,
+  "charging": false,
+  "calibration_offset": 0.050
+}
+```
+
+### Calibrate Battery Voltage
+
+```http
+POST /api/battery/calibrate
+GET /api/battery/calibrate?voltage=4.30
+```
+
+<ParamField body="actualVoltage" type="float" required>
+  Actual voltage measured with multimeter (0.1V - 5.0V)
+</ParamField>
+
+<ParamField query="voltage" type="float" required>
+  For GET requests: actual voltage
+</ParamField>
+
+**Example Request**:
+```bash
+# POST method
+curl -X POST "http://weighmybru.local/api/battery/calibrate" \
+  -d "actualVoltage=4.30"
+
+# GET method (browser-friendly)
+http://weighmybru.local/api/battery/calibrate?voltage=4.30
+```
+
+**Returns**: `200 OK`
+```json
+{
+  "status": "success",
+  "message": "Battery calibrated successfully",
+  "before_voltage": 4.250,
+  "before_percentage": 82,
+  "after_voltage": 4.300,
+  "after_percentage": 90,
+  "target_voltage": 4.300,
+  "calibration_offset": 0.050
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:241-295`
+
+### Battery Debug Info
+
+```http
+GET /api/battery/debug
+```
+
+**Returns**: Raw ADC readings for troubleshooting
+
+<ResponseField name="raw_adc" type="integer">
+  Raw 12-bit ADC reading (0-4095)
+</ResponseField>
+
+<ResponseField name="raw_voltage" type="float">
+  Calculated voltage before divider (3 decimals)
+</ResponseField>
+
+<ResponseField name="divided_voltage" type="float">
+  Voltage after 2:1 divider (3 decimals)
+</ResponseField>
+
+<ResponseField name="calibrated_voltage" type="float">
+  Final calibrated voltage (3 decimals)
+</ResponseField>
+
+<ResponseField name="calibration_offset" type="float">
+  Applied offset (3 decimals)
+</ResponseField>
+
+<ResponseField name="percentage" type="integer">
+  Battery percentage 0-100
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "raw_adc": 2456,
+  "raw_voltage": 1.975,
+  "divided_voltage": 3.950,
+  "calibrated_voltage": 4.000,
+  "calibration_offset": 0.050,
+  "percentage": 75
+}
+```
+
+## WiFi Management
+
+### Get WiFi Credentials
+
+```http
+GET /api/wifi-creds
+```
+
+**Returns**: Stored WiFi credentials
+
+<ResponseField name="ssid" type="string">
+  WiFi network name
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  WiFi password (plaintext)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "ssid": "MyHomeWiFi",
+  "password": "secretpassword"
+}
+```
+
+<Warning>
+  Credentials are returned in plaintext. Only access this endpoint over a trusted network.
+</Warning>
+
+### Set WiFi Credentials
+
+```http
+POST /api/wifi-creds
+```
+
+<ParamField body="ssid" type="string" required>
+  WiFi network name
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  WiFi password
+</ParamField>
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/wifi-creds" \
+  -d "ssid=MyHomeWiFi" \
+  -d "password=secretpassword"
+```
+
+**Returns**: `200 OK`
+```json
+{
+  "status": "success",
+  "message": "Connected successfully! AP mode disabled for power savings.",
+  "ip": "192.168.1.100"
+}
+```
+
+Or if connection failed:
+```json
+{
+  "status": "failed",
+  "message": "Connection failed. Check credentials and try again. AP mode restored."
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:396-421`
+
+### Clear WiFi Credentials
+
+```http
+DELETE /api/wifi-creds
+```
+
+**Returns**: `200 OK` - `"WiFi credentials cleared. Reboot to apply changes."`
+
+### Get WiFi Status
+
+```http
+GET /api/wifi-status
+```
+
+<ResponseField name="enabled" type="boolean">
+  Whether WiFi is enabled
+</ResponseField>
+
+<ResponseField name="connected" type="boolean">
+  Whether connected to a network
+</ResponseField>
+
+<ResponseField name="ssid" type="string">
+  Current connected network (if connected)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "enabled": true,
+  "connected": true,
+  "ssid": "MyHomeWiFi"
+}
+```
+
+### Toggle WiFi
+
+```http
+POST /api/wifi-toggle
+```
+
+Enables WiFi if disabled, disables if enabled.
+
+**Returns**: `200 OK`
+
+<Warning>
+  When disabling WiFi, the response is sent before WiFi shuts down. The device will become inaccessible until WiFi is re-enabled via touch sensor or reboot.
+</Warning>
+
+### Enable/Disable WiFi
+
+```http
+POST /api/wifi-enable
+```
+
+<ParamField body="enabled" type="string" required>
+  `"true"` to enable, `"false"` to disable
+</ParamField>
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/wifi-enable" \
+  -d "enabled=false"
+```
+
+### Scan WiFi Networks
+
+```http
+GET /api/wifi-scan
+```
+
+**Returns**: JSON array of available networks
+
+**Example Response**:
+```json
+[
+  {
+    "ssid": "MyHomeWiFi",
+    "rssi": -45,
+    "security": "WPA2"
+  },
+  {
+    "ssid": "NeighborWiFi",
+    "rssi": -67,
+    "security": "WPA2"
+  }
+]
+```
+
+## Filter Settings
+
+### Get Filter Settings
+
+```http
+GET /api/filter-settings
+```
+
+<ResponseField name="brewingThreshold" type="float">
+  Threshold in grams to switch from STABLE to BREWING filter (e.g., `0.15`)
+</ResponseField>
+
+<ResponseField name="stabilityTimeout" type="integer">
+  Time in milliseconds to wait before switching back to STABLE (e.g., `2000`)
+</ResponseField>
+
+<ResponseField name="medianSamples" type="integer">
+  Number of samples for median filter during brewing (e.g., `3`)
+</ResponseField>
+
+<ResponseField name="averageSamples" type="integer">
+  Number of samples for average filter when stable (e.g., `2`)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "brewingThreshold": 0.15,
+  "stabilityTimeout": 2000,
+  "medianSamples": 3,
+  "averageSamples": 2
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:543`
+
+### Update Filter Settings
+
+```http
+POST /api/filter-settings
+```
+
+<ParamField body="brewingThreshold" type="float">
+  Brewing detection threshold in grams
+</ParamField>
+
+<ParamField body="stabilityTimeout" type="integer">
+  Stability timeout in milliseconds
+</ParamField>
+
+<ParamField body="medianSamples" type="integer">
+  Median filter sample count (brewing)
+</ParamField>
+
+<ParamField body="averageSamples" type="integer">
+  Average filter sample count (stable)
+</ParamField>
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/filter-settings" \
+  -d "brewingThreshold=0.2" \
+  -d "stabilityTimeout=3000"
+```
+
+**Returns**: `200 OK`
+```json
+{
+  "status": "success",
+  "message": "Brewing threshold updated. Stability timeout updated. "
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:554`
+
+### Filter Debug Info
+
+```http
+GET /api/filter-debug
+```
+
+**Returns**: Real-time filter state for debugging
+
+<ResponseField name="filterState" type="string">
+  Current state: `"STABLE"`, `"BREWING"`, or `"TRANSITIONING"`
+</ResponseField>
+
+<ResponseField name="brewingThreshold" type="float">
+  Configured threshold
+</ResponseField>
+
+<ResponseField name="stabilityTimeout" type="integer">
+  Configured timeout
+</ResponseField>
+
+<ResponseField name="medianSamples" type="integer">
+  Median filter samples
+</ResponseField>
+
+<ResponseField name="averageSamples" type="integer">
+  Average filter samples
+</ResponseField>
+
+<ResponseField name="currentWeight" type="float">
+  Current filtered weight
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "filterState": "BREWING",
+  "brewingThreshold": 0.15,
+  "stabilityTimeout": 2000,
+  "medianSamples": 3,
+  "averageSamples": 2,
+  "currentWeight": 45.2
+}
+```
+
+## Display Settings
+
+### Get Decimal Precision
+
+```http
+GET /api/decimal-setting
+```
+
+**Returns**: Current decimal precision for display
+
+<ResponseField name="decimals" type="integer">
+  Number of decimal places (0-2)
+</ResponseField>
+
+**Example Response**:
+```json
+{"decimals": 1}
+```
+
+### Set Decimal Precision
+
+```http
+POST /api/decimal-setting
+```
+
+<ParamField body="decimals" type="integer" required>
+  Number of decimal places: 0, 1, or 2
+</ParamField>
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/decimal-setting" \
+  -d "decimals=2"
+```
+
+**Returns**: `200 OK` - `"Decimal setting saved."`
+
+## Device Information
+
+### Get Device Info
+
+```http
+GET /api/device/info
+```
+
+**Returns**: Comprehensive device and firmware information
+
+<ResponseField name="version" type="string">
+  Firmware version (e.g., `"2.2.0"`)
+</ResponseField>
+
+<ResponseField name="full_version" type="string">
+  Full version with build info
+</ResponseField>
+
+<ResponseField name="board" type="string">
+  Board name: `"ESP32-S3 Supermini"` or `"XIAO ESP32S3"`
+</ResponseField>
+
+<ResponseField name="build_date" type="string">
+  Build date
+</ResponseField>
+
+<ResponseField name="build_time" type="string">
+  Build time
+</ResponseField>
+
+<ResponseField name="firmware_size" type="integer">
+  Firmware size in bytes
+</ResponseField>
+
+<ResponseField name="free_space" type="integer">
+  Available flash space for OTA updates
+</ResponseField>
+
+<ResponseField name="chip_model" type="string">
+  ESP32 chip model (e.g., `"ESP32-S3"`)
+</ResponseField>
+
+<ResponseField name="chip_revision" type="integer">
+  Silicon revision number
+</ResponseField>
+
+<ResponseField name="cpu_frequency" type="integer">
+  CPU frequency in MHz (typically `80`)
+</ResponseField>
+
+<ResponseField name="flash_size" type="integer">
+  Total flash size in bytes
+</ResponseField>
+
+<ResponseField name="free_heap" type="integer">
+  Free heap memory in bytes
+</ResponseField>
+
+<ResponseField name="sdk_version" type="string">
+  ESP-IDF SDK version
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "version": "2.2.0",
+  "full_version": "2.2.0+build.1.dev",
+  "board": "ESP32-S3 Supermini",
+  "build_date": "Jan 15 2024",
+  "build_time": "14:32:15",
+  "firmware_size": 1048576,
+  "free_space": 2097152,
+  "chip_model": "ESP32-S3",
+  "chip_revision": 0,
+  "cpu_frequency": 80,
+  "flash_size": 4194304,
+  "free_heap": 156432,
+  "sdk_version": "v4.4.4"
+}
+```
+
+### Get Signal Strength
+
+```http
+GET /api/signal-strength
+```
+
+**Returns**: WiFi and Bluetooth signal information
+
+<ResponseField name="wifi" type="object">
+  WiFi connection details (signal strength, quality, SSID)
+</ResponseField>
+
+<ResponseField name="bluetooth" type="object">
+  Bluetooth connection details (signal strength, connection status)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "wifi": {
+    "signal_strength": -45,
+    "signal_quality": "Excellent",
+    "connected": true,
+    "ssid": "MyHomeWiFi"
+  },
+  "bluetooth": {
+    "connected": true,
+    "signal_strength": -55,
+    "signal_quality": "Good"
+  }
+}
+```
+
+## Bluetooth Status
+
+### Get Bluetooth Status
+
+```http
+GET /api/bluetooth/status
+```
+
+<ResponseField name="connected" type="boolean">
+  Whether a BLE client is connected
+</ResponseField>
+
+**Example Response**:
+```json
+{"connected": true}
+```
+
+## Advanced Settings
+
+### Get Combined Settings
+
+```http
+GET /api/settings
+```
+
+**Returns**: WiFi credentials and display settings in a single request (cached for performance)
+
+<ResponseField name="ssid" type="string">
+  WiFi network name
+</ResponseField>
+
+<ResponseField name="password" type="string">
+  WiFi password
+</ResponseField>
+
+<ResponseField name="decimals" type="integer">
+  Decimal precision (0-2)
+</ResponseField>
+
+**Example Response**:
+```json
+{
+  "ssid": "MyHomeWiFi",
+  "password": "secretpassword",
+  "decimals": 1
+}
+```
+
+**Implementation**: See `src/WebServer.cpp:605`
+
+### Reset NVS Storage
+
+```http
+POST /api/reset-nvs
+```
+
+<ParamField body="confirm" type="string" required>
+  Must be `"yes"` to confirm
+</ParamField>
+
+**Example Request**:
+```bash
+curl -X POST "http://weighmybru.local/api/reset-nvs" \
+  -d "confirm=yes"
+```
+
+**Returns**: `200 OK` - `"NVS storage reset. Device will restart in 3 seconds."`
+
+<Warning>
+  This clears ALL settings including WiFi credentials, calibration, and filter settings. The device will restart automatically.
+</Warning>
+
+**Implementation**: See `src/WebServer.cpp:624`
+
+## Error Responses
+
+### 400 Bad Request
+
+Returned when required parameters are missing or invalid:
+
+```json
+{"status":"error","message":"Missing 'knownWeight' parameter"}
+```
+
+### 404 Not Found
+
+Returned for non-existent API endpoints:
+
+```
+API endpoint not found
+```
+
+## Rate Limiting
+
+<Note>
+  No rate limiting is currently implemented. The AsyncWebServer can handle multiple concurrent connections, but excessive requests may impact scale responsiveness.
+</Note>
+
+## CORS
+
+<Note>
+  CORS is not configured. All requests must originate from the same network. For cross-origin requests, CORS headers must be added to the firmware.
+</Note>

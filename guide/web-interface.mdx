@@ -1,0 +1,273 @@
+---
+title: Web Interface Guide
+description: Complete guide to using the WeighMyBru web interface
+---
+
+The WeighMyBru scale includes a built-in web interface for monitoring, configuration, and firmware updates. Access it through your browser when connected to the same WiFi network.
+
+## Accessing the Web Interface
+
+There are two ways to access the web interface:
+
+### Using mDNS (Recommended)
+
+If your device supports mDNS (most modern computers and phones):
+
+```
+http://weighmybru.local
+```
+
+### Using IP Address
+
+If mDNS doesn't work, use the IP address:
+
+**Station Mode (connected to your WiFi):**
+- The IP address is displayed on the OLED screen during startup
+- Check your router's DHCP client list
+- Common format: `http://192.168.1.XXX`
+
+**Access Point Mode (when not configured):**
+- Default IP: `http://192.168.4.1`
+- The scale creates a WiFi network named "WeighMyBru"
+
+<Note>
+You can view the current IP address by holding the tare touch sensor for 500ms to display the status page on the OLED screen.
+</Note>
+
+## Dashboard Overview
+
+The main dashboard (`/`) provides real-time monitoring of your scale:
+
+### Real-Time Weight Display
+- **Weight**: Current weight reading in grams (updates every 20ms)
+- **Flow Rate**: Current flow rate in g/s during brewing
+- **Filter State**: Shows current filtering mode (STABLE, BREWING, or TRANSITIONING)
+
+### Timer Information
+- **Timer Display**: Shows elapsed time in `MM:SS.mmm` format
+- **Timer Status**: Running or stopped state
+- **Average Flow Rate**: Timer-based average flow rate during the brew
+
+### System Status
+- **Scale Connection**: HX711 load cell connection status
+- **Battery Voltage**: Current battery voltage and percentage
+- **Battery Status**: Charging state and battery health
+- **Battery Level**: Visual indicator with segments (0-4)
+- **Low/Critical Battery**: Warning indicators
+
+### Connectivity Information
+- **Bluetooth Status**: Connection state with BLE devices
+- **Bluetooth Signal**: Signal strength when connected
+- **WiFi Signal**: Signal strength and quality (Excellent/Good/Fair/Weak)
+
+### Device Information
+- **Version**: Current firmware version
+- **Board**: Hardware board name
+- **Build Date**: Firmware build timestamp
+
+## Timer Controls
+
+Control the brew timer directly from the web interface:
+
+<Steps>
+  <Step title="Start Timer">
+    Click **Start Timer** to begin timing your brew. The timer displays in `MM:SS.mmm` format.
+  </Step>
+  
+  <Step title="Stop Timer">
+    Click **Stop Timer** to pause the timer. The time freezes at the current value.
+  </Step>
+  
+  <Step title="Reset Timer">
+    Click **Reset Timer** to clear the timer back to 0:00.000.
+  </Step>
+</Steps>
+
+<Note>
+When you tare the scale via the web interface, the timer automatically resets to prepare for a fresh brew.
+</Note>
+
+## Tare Function
+
+Zero the scale reading:
+
+1. Navigate to the Dashboard
+2. Click the **Tare** button
+3. The scale zeros, timer resets, and flow rate averaging restarts
+
+<Warning>
+Taring pauses flow rate calculations temporarily to prevent inaccurate readings. Normal operation resumes after the tare completes.
+</Warning>
+
+## Settings Page
+
+Access advanced configuration at `/settings.html`:
+
+### WiFi Configuration
+
+**Network Scanning:**
+- Click **Scan Networks** to see available WiFi networks
+- Select a network from the list or enter SSID manually
+- Enter the password and click **Save WiFi Settings**
+
+**WiFi Power Management:**
+- Click **Turn Off WiFi** to disable WiFi and save battery
+- To re-enable: Hold the tare touch sensor for 5+ seconds
+
+<Note>
+When WiFi is disabled, the web interface becomes inaccessible. Use the physical touch controls to re-enable WiFi.
+</Note>
+
+### Display Settings
+
+**Decimal Places:**
+- Choose 0, 1, or 2 decimal places for weight display
+- Default: 1 decimal place
+- Affects both OLED display and web interface
+
+### Advanced Filtering Settings
+
+Fine-tune the smart filtering system:
+
+**Brewing Detection Threshold** (0.05-1.0g):
+- Weight change needed to detect brewing activity
+- Lower = more sensitive, higher = less sensitive
+- Default: Auto-detected based on load cell type
+
+**Stability Timeout** (500-10000ms):
+- Time to wait before switching from BREWING to STABLE mode
+- Default: 2000ms (2 seconds)
+
+**Brewing Mode Samples** (1-50):
+- Number of samples for median filter during active brewing
+- More samples = smoother but slower response
+- Default: 3 samples
+
+**Stable Mode Samples** (1-50):
+- Number of samples for averaging when scale is stable
+- Default: 2 samples
+
+<Accordion title="Why adjust filtering settings?">
+Different load cells and brewing scenarios may benefit from adjusted filtering:
+
+- **3kg load cells (1mV/V)**: Higher threshold (0.25g) due to lower sensitivity
+- **500g load cells (2mV/V)**: Lower threshold (0.1g) for better precision
+- **Pour-over brewing**: May benefit from faster stable timeout
+- **Espresso brewing**: May need more aggressive brewing detection
+</Accordion>
+
+## Calibration Interface
+
+Access scale calibration at `/calibration.html`. See the [Calibration Guide](/guide/calibration) for detailed instructions.
+
+**Scale Calibration:**
+- Current calibration factor display
+- Step-by-step tare and calibration workflow
+- Real-time feedback during calibration
+
+**Battery Calibration:**
+- Current voltage and percentage display
+- Voltage offset calibration
+- Requires external multimeter for accuracy
+
+## Firmware Updates
+
+Access the updates page at `/updates.html`:
+
+1. Download the latest firmware from the [GitHub releases](https://github.com/Stienvdh/WeighMyBru/releases)
+2. Navigate to Updates page
+3. Upload the `.bin` firmware file
+4. Wait for upload and automatic restart
+5. Verify new version on the Dashboard
+
+<Warning>
+**Do not disconnect power during firmware update!** This could brick your device. Ensure adequate battery charge or USB power.
+</Warning>
+
+## API Endpoints Overview
+
+The web interface uses REST API endpoints for communication. Developers can integrate with these endpoints:
+
+### Quick Reference
+
+**Real-time Data:**
+- `GET /api/dashboard` - Full dashboard data (weight, flow rate, timer, battery, etc.)
+- `GET /api/weight` - Current weight only
+- `GET /api/brew/weight` - Ultra-fast weight (1 decimal, minimal latency)
+- `GET /api/brew/status` - Minimal JSON for brewing systems `{"w":45.2,"f":2.1}`
+
+**Scale Control:**
+- `POST /api/tare` - Tare the scale
+- `GET /api/calibrationfactor` - Get current calibration factor
+- `POST /api/calibrate` - Calibrate with known weight
+- `GET /api/scale/status` - HX711 connection status
+
+**Timer Control:**
+- `POST /api/timer/start` - Start brew timer
+- `POST /api/timer/stop` - Stop brew timer  
+- `POST /api/timer/reset` - Reset brew timer
+
+**Configuration:**
+- `GET /api/settings` - Get all settings (WiFi, display)
+- `POST /api/wifi-creds` - Save WiFi credentials
+- `GET /api/wifi-scan` - Scan for WiFi networks
+- `POST /api/decimal-setting` - Set decimal places
+
+**System Information:**
+- `GET /api/device/info` - Firmware version, chip info, memory
+- `GET /api/battery` - Battery voltage, percentage, status
+- `GET /api/signal-strength` - WiFi and Bluetooth signal strength
+
+<Note>
+For complete API documentation with request/response formats, see the [API Reference](/api/web-server).
+</Note>
+
+### Example: GaggiMate Integration
+
+External brewing systems like GaggiMate can poll for weight data:
+
+```javascript
+// Ultra-fast weight polling (50ms response time)
+fetch('http://weighmybru.local/api/brew/weight')
+  .then(res => res.text())
+  .then(weight => console.log('Weight:', weight, 'g'));
+
+// Brewing status with flow rate
+fetch('http://weighmybru.local/api/brew/status')
+  .then(res => res.json())
+  .then(data => console.log('Weight:', data.w, 'Flow:', data.f));
+```
+
+## Troubleshooting
+
+### Can't Access Web Interface
+
+<Steps>
+  <Step title="Check WiFi Connection">
+    Ensure your device is connected to the same WiFi network as WeighMyBru. Check the status page on the OLED display.
+  </Step>
+  
+  <Step title="Try Access Point Mode">
+    If you can't connect, look for "WeighMyBru" WiFi network. Connect and access `http://192.168.4.1`.
+  </Step>
+  
+  <Step title="Clear WiFi Credentials">
+    If WiFi settings are incorrect, clear credentials via serial console or by holding both touch sensors during boot.
+  </Step>
+  
+  <Step title="Check Filesystem">
+    If web pages fail to load, the LittleFS filesystem may be missing. Re-upload using `pio run -t uploadfs`.
+  </Step>
+</Steps>
+
+### Slow Page Loading
+
+- **WiFi signal weak**: Move closer to the router or improve WiFi signal strength
+- **EEPROM performance**: Settings are cached to reduce slow EEPROM reads (5-minute cache timeout)
+- **Low battery**: Low battery voltage can affect performance; charge or use USB power
+
+### Settings Not Saving
+
+- Check browser console for error messages
+- Verify the scale has sufficient power (low battery can cause EEPROM write failures)
+- Try resetting NVS storage via `/api/reset-nvs` (requires `confirm=yes` parameter)

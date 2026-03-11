@@ -1,0 +1,156 @@
+---
+title: Bill of Materials
+description: Complete parts list and sourcing guide for building WeighMyBru²
+---
+
+## Overview
+
+WeighMyBru² is designed to be an affordable, easily-sourceable smart coffee scale. All components can be purchased from common retailers like Amazon and AliExpress. This page lists everything you need to build your own scale.
+
+<Note>
+  The total cost typically ranges from **$30-50 USD** depending on your choice of suppliers and whether you buy in bulk.
+</Note>
+
+## Electronic Components
+
+| Qty | Item | Amazon Link | AliExpress Link |
+|-----|------|-------------|----------------|
+| 1 | 500g Mini Loadcell (I-shaped) | [Amazon](https://a.co/d/6kvxZ0H) | [AliExpress](https://www.aliexpress.us/item/3256810229632696.html) |
+| 1 | HX711 | [Amazon](https://a.co/d/3KiYRkA) | [AliExpress](https://www.aliexpress.us/item/3256806665065792.html) |
+| 1 | ESP32-S3-Supermini Board | [Amazon](https://a.co/d/6289vbS) | [AliExpress](https://www.aliexpress.us/item/3256806649605779.html) |
+| 2 | Capacitive Touch Pads | [Amazon](https://a.co/d/014di6l) | [AliExpress](https://www.aliexpress.us/item/3256806118244119.html) |
+| 1 | 0.91" SSD1306 OLED Display | [Amazon](https://a.co/d/9UClWku) | [AliExpress](https://www.aliexpress.us/item/3256807486098308.html) |
+| 1 | 800mAh Li-ion Battery | [Amazon](https://a.co/d/gbr1Yft) | [AliExpress](https://www.aliexpress.us/item/3256809665395688.html) |
+| 1 | JST-PH 2.0 Male Connector | [Amazon](https://a.co/d/3BZGuHW) | [AliExpress](https://www.aliexpress.us/item/3256808498055527.html) |
+| 1 | 5mm Slide Switch | [Amazon](https://a.co/d/9KRqMyF) | [AliExpress](https://www.aliexpress.us/item/3256808144255016.html) |
+| 1 | Hookup Wire (Various Colors) | [Amazon](https://a.co/d/1Fs8os9) | - |
+| 2 | 100K ohm 1% 1/4w resistors | [Amazon](https://a.co/d/3R0YmGM) | - |
+
+## Hardware & Fasteners
+
+| Qty | Item | Amazon Link | AliExpress Link |
+|-----|------|-------------|----------------|
+| 2 | M3x5x4 Heat Set Inserts | [Amazon](https://a.co/d/bnQD7Iu) | - |
+| 16 | M1.7x4 Self Tapping Screws | [Amazon](https://a.co/d/1np5Nes) | [AliExpress](https://www.aliexpress.us/item/2255800110173778.html) |
+| 4 | M3x12 Button Head Screws | [Amazon](https://a.co/d/iqM3d6E) | [AliExpress](https://www.aliexpress.us/item/3256807424674896.html) |
+| 4 | Self-Adhesive Rubber Feet | [Amazon](https://a.co/d/0q9TRmR) | - |
+| 1 | Double Sided Tape (To hold Battery) | [Amazon](https://a.co/d/gM5SWwH) | - |
+
+## 3D Printed Parts
+
+These parts need to be printed using the files in the `cad` folder. See the [3D Printing Guide](/build/3d-printing) for detailed instructions.
+
+| Qty | Item | Notes |
+|-----|------|-------|
+| 1 | Bottom* | Choose supported or standard version |
+| 1 | Top | Standard 0.4mm nozzle or 0.8mm nozzle version available |
+| 1 | ESP32 Clamp | Holds the ESP32-S3 board in place |
+| 1 | Screen Clamp | Secures the OLED display |
+| 4 | M2 Washers | Used for mounting HX711 module |
+
+<Warning>
+  **Bottom Part Options**: The supported version includes engineered supports that can be easily removed. The standard version requires you to add supports in your slicer software.
+</Warning>
+
+## Board Selection
+
+WeighMyBru² supports two ESP32-S3 boards:
+
+<CardGroup cols={2}>
+  <Card title="ESP32-S3 Supermini" icon="microchip">
+    - 4MB Flash
+    - Smaller form factor
+    - Most commonly used
+    - Requires ESP32 Clamp
+  </Card>
+  <Card title="XIAO ESP32S3" icon="microchip">
+    - 8MB Flash
+    - Alternative option
+    - Requires XIAO Clamp (print separately)
+  </Card>
+</CardGroup>
+
+<Note>
+  If using the XIAO ESP32S3 board, you'll need to print the **XIAO Clamp** instead of the ESP32 Clamp. Both clamp files are available in the CAD folder.
+</Note>
+
+## Cost Breakdown
+
+### Estimated Total Cost
+
+| Category | Estimated Cost |
+|----------|----------------|
+| Electronic Components | $25-35 |
+| Hardware & Fasteners | $5-10 |
+| 3D Printing Filament | $2-5 |
+| **Total** | **$32-50** |
+
+<Accordion title="Cost Saving Tips">
+  - Buy from AliExpress for better pricing (but longer shipping times)
+  - Purchase components in bulk if building multiple scales
+  - Many items come in multi-packs, so you'll have spares
+  - Check local electronics stores for resistors and wire
+</Accordion>
+
+## Sourcing Tips
+
+### Amazon vs AliExpress
+
+**Amazon**
+- Faster shipping (1-2 days)
+- Easier returns
+- Higher prices
+- Best for US/EU buyers
+
+**AliExpress**
+- Lower prices (30-50% cheaper)
+- Longer shipping (2-4 weeks)
+- Buy in bulk for best value
+- Check seller ratings
+
+### Quality Considerations
+
+<Steps>
+  <Step title="Load Cell">
+    Make sure it's an **I-shaped** 500g load cell. Some sellers offer different shapes that won't fit the enclosure.
+  </Step>
+  <Step title="HX711 Module">
+    Verify it has a green circuit board. Some clones use different ADC chips that may require code modifications.
+  </Step>
+  <Step title="ESP32-S3 Board">
+    Confirm it's specifically the **ESP32-S3** variant (not ESP32 or ESP32-C3). The Supermini version is recommended.
+  </Step>
+  <Step title="OLED Display">
+    Get the 0.91" version (not 0.96"). Verify it uses the SSD1306 driver and I2C interface.
+  </Step>
+</Steps>
+
+### Alternative Suppliers
+
+- **Mouser/Digikey**: Great for resistors and electronic components (US)
+- **LCSC**: Low-cost electronics (China-based, ships worldwide)
+- **eBay**: Often has good deals on load cells and HX711 modules
+- **Local electronics stores**: May have wire, resistors, and basic components
+
+## Before You Order
+
+<Warning>
+  **Double-check your cart** before ordering:
+  - ESP32-**S3** board (not regular ESP32)
+  - **I-shaped** 500g load cell
+  - **0.91"** OLED display (not 0.96")
+  - **JST-PH 2.0** connector (correct size for battery)
+</Warning>
+
+## Next Steps
+
+Once you've gathered all components, proceed to:
+
+<CardGroup cols={2}>
+  <Card title="3D Printing Guide" icon="cube" href="/build/3d-printing">
+    Print the enclosure parts
+  </Card>
+  <Card title="Assembly Guide" icon="screwdriver-wrench" href="/build/assembly">
+    Build your scale
+  </Card>
+</CardGroup>
